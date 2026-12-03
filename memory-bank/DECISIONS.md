@@ -1,0 +1,117 @@
+# Accepted Decisions
+
+These decisions resolve open assessment interpretations. The project owner accepted all six on 2026-12-03. They govern implementation unless superseded by a later decision or clarified assessment source.
+
+## DEC-01: Transactional claim number allocation
+
+**Status:** Accepted | **Date:** 2026-12-03
+**Source:** Candidate Specification §5.3, BR-C-04
+
+### Context
+
+Claim numbers must be generated atomically, have no gaps, and never be reused after soft deletion. The assessment allows a sequence object or a counter table, but non-transactional database sequences can leave gaps after rollback.
+
+### Decision
+
+Use a transactional counter row scoped to organisation/year. Increment it and insert the claim in the same database transaction. Serialize competing allocation through an atomic update/row lock. Commit both together; roll both back together. Soft delete never decrements or reuses the counter.
+
+### Consequences
+
+- Committed claim creation and number allocation remain aligned; concurrent creates serialize at the counter.
+- A failed transaction consumes no committed number.
+- The counter is a write-contention point per organisation/year; this is acceptable for this assessment workload.
+
+## DEC-02: Validation warning acknowledgement
+
+**Status:** Accepted | **Date:** 2026-12-03
+**Source:** Candidate Specification §5.4, BR-C-02 and BR-C-06
+
+### Context
+
+Warnings are generally described as non-blocking, but the policy-period warning must be cleared or acknowledged before opening. The no-policy warning separately prohibits reserve creation until a policy is linked.
+
+### Decision
+
+Persist warning acknowledgement with the user and UTC timestamp while retaining the original validation issue. Require acknowledgement of the policy-period warning before `Draft → Open`. A no-policy warning may be acknowledged for opening, but reserve actions remain blocked until a policy is linked.
+
+### Consequences
+
+- The warning history remains visible and auditable.
+- Acknowledgement does not imply the underlying condition has been corrected or grant financial authority.
+- The API and frontend need an explicit way to record/display acknowledgement.
+
+## DEC-03: Manager override for aggregate reserves
+
+**Status:** Accepted | **Date:** 2026-12-03
+**Source:** Candidate Specification §7.2 BR-R-05; Fullstack Assessment Appendix A.3
+
+### Context
+
+The assessment sets a $10,000,000 aggregate reserve limit and mentions a manager override flag, but does not state whether the flag only dismisses a warning or permits a higher total.
+
+### Decision
+
+The manager override permits the claim's approved aggregate reserves to exceed $10,000,000. A manager must set the flag before the transaction that crosses the limit and record a reason. The crossing reserve still follows its per-transaction authority threshold and approval flow.
+
+### Consequences
+
+- Aggregate override cannot be used to approve a transaction beyond the actor's transaction authority.
+- Setting or changing the override is auditable.
+- The UI should show the limit, projected total, override status, and reason.
+
+## DEC-04: Negative recovery transaction thresholds
+
+**Status:** Accepted | **Date:** 2026-12-03
+**Source:** Candidate Specification §§6.2, 7.2 BR-R-01, 9.6
+
+### Context
+
+SubrogationRecoverable can be negative, but authority is based on transaction amount and the assessment does not define lower balance bounds or reversal constraints.
+
+### Decision
+
+Permit negative transactions only for SubrogationRecoverable and apply authority thresholds to the absolute transaction amount. Keep the signed value in history and balance calculations. Do not impose a minimum component or net claim balance without a new business requirement.
+
+### Consequences
+
+- A negative recovery transaction of $100,000.01 requires manager approval.
+- Signed transaction values remain transparent in history and GL simulation.
+- Net balances may be negative unless a later business rule defines a floor.
+
+## DEC-05: Default role matrix for unspecified transitions
+
+**Status:** Accepted | **Date:** 2026-12-03
+**Source:** Candidate Specification §§3, 4.2
+
+### Context
+
+The role section grants supervisors claim status transition management, while some transition rows explicitly mention a handler. The assessment does not give a complete role-to-transition matrix.
+
+### Decision
+
+Honor every role explicitly named for a transition. For transitions without a stated role, allow handler or supervisor; manager inherits supervisor permissions. Reopening remains supervisor/manager-only. Conditions for the transition remain mandatory for every role.
+
+### Consequences
+
+- The role matrix is complete and consistent with stated handler transition actions and supervisor management capabilities.
+- Backend authorization and frontend action visibility must use the same matrix.
+- If the assessment owner later clarifies a narrower role policy, update this decision and the acceptance cases together.
+
+## DEC-06: Secure local document download fallback
+
+**Status:** Accepted | **Date:** 2026-12-03
+**Source:** Candidate Specification §§7.4, 13
+
+### Context
+
+Azure retrieval requires a short-lived SAS URL and direct download, while local fallback is described as returning a local URL. The fallback's authorization mechanism is unspecified.
+
+### Decision
+
+For Azure, return a one-hour SAS URL and let the browser retrieve bytes directly. For local storage, return an application download URL whose handler verifies the caller may access the claim before serving the file. Do not expose the upload root as a public static directory.
+
+### Consequences
+
+- Cloud downloads do not proxy file bytes through the API.
+- Local fallback requires an authorized download handler and appropriate content-disposition/type headers.
+- Both providers preserve claim-level access control.
