@@ -1,6 +1,9 @@
+using System.Security.Cryptography;
+using ClaimsModule.API.Authentication;
 using ClaimsModule.API.Errors;
 using ClaimsModule.Application;
 using ClaimsModule.Persistence;
+using ClaimsModule.Persistence.Configurations;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +28,18 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+var signingKey = builder.Configuration["Authentication:SigningKey"];
+if (string.IsNullOrWhiteSpace(signingKey))
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Authentication:SigningKey must be configured outside Development using user secrets or Authentication__SigningKey.");
+    }
+
+    signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+}
+builder.Services.AddClaimsModuleAuthentication(signingKey);
 builder.Services.AddControllers();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
@@ -53,7 +68,6 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
         return new UnprocessableEntityObjectResult(problem);
     };
 });
-builder.Services.AddAuthorization();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -68,13 +82,49 @@ app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
-});
-app.MapHealthChecks("/health/ready");
+}).AllowAnonymous();
+app.MapHealthChecks("/health/ready").AllowAnonymous();
+
+if (app.Environment.IsDevelopment())
+{
+    var testing = app.MapGroup("/api/testing");
+    testing.MapPost("/mock-token", (MockTokenRequest request, MockBearerTokenIssuer issuer) =>
+    {
+        if (request.Role is null || !ClaimRoles.IsSupported(request.Role))
+        {
+            return Results.BadRequest(new { error = "Role must be handler, supervisor, or manager." });
+        }
+
+        return Results.Ok(new
+        {
+            accessToken = issuer.CreateToken(request.Role),
+            tokenType = "Bearer",
+            expiresInSeconds = 900,
+            userId = MockBearerTokenIssuer.GetUserId(request.Role),
+            organisationId = ReferenceSeedData.OrganisationId,
+            role = request.Role
+        });
+    }).AllowAnonymous();
+
+    testing.MapGet("/identity", (ClaimsModule.Application.Abstractions.ICurrentUser user,
+        ClaimsModule.Application.Abstractions.IOrganisationContext organisation) =>
+        Results.Ok(new { userId = user.UserId, role = user.Role, organisationId = organisation.OrganisationId }))
+        .RequireAuthorization();
+    testing.MapGet("/roles/handler", () => Results.Ok(new { allowed = true }))
+        .RequireAuthorization("Handler");
+    testing.MapGet("/roles/supervisor", () => Results.Ok(new { allowed = true }))
+        .RequireAuthorization("Supervisor");
+    testing.MapGet("/roles/manager", () => Results.Ok(new { allowed = true }))
+        .RequireAuthorization("Manager");
+}
 
 app.Run();
+
+internal sealed record MockTokenRequest(string? Role);

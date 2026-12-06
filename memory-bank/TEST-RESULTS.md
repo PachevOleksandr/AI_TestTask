@@ -60,3 +60,11 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-restore` — passed, 28 passed, 0 failed, 0 skipped.
 - **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
 - **Limit:** Persistence tests use EF Core InMemory and verify application-level SaveChanges guards. They do not verify SQL Server constraints or API handler behavior; those remain for later tasks.
+
+## 2026-12-06 — T03 mock Bearer authentication and authorization
+
+- **Restore:** From `backend/`, `dotnet restore ClaimsModule.sln` — succeeded after adding JwtBearer and ASP.NET Core TestHost package references.
+- **Tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-restore` — passed, 34 passed, 0 failed, 0 skipped.
+- **Coverage:** TestServer exercises default authentication enforcement (401), valid signed JWT identity resolution including user and organisation claims, handler role denials (403), supervisor/manager policy access, and rejection of a tampered token (401).
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Limit:** HTTP tests exercise the shared authentication registration and policies in TestServer. They do not connect to SQL Server or exercise business endpoints, which are not implemented yet. Development-only token/probe endpoints are documented in `backend/README.md` for manual API testing.

@@ -42,6 +42,20 @@ In PowerShell, the environment variable is process-scoped. The application refus
 - Liveness: `/health/live` (does not query SQL Server)
 - Readiness: `/health/ready` (checks the configured SQL Server context)
 
+The API requires a signed Bearer token for application endpoints. In Development, it generates a temporary in-memory signing key if `Authentication:SigningKey` is not configured. Configure a stable secret outside Development through user secrets or `Authentication__SigningKey`; use at least 32 UTF-8 bytes. The mock token and authorization probe routes are Development-only and are for testing authentication/authorization, not application sign-in.
+
+Example test flow after starting the API:
+
+```powershell
+$tokenResponse = Invoke-RestMethod -Method Post -Uri http://localhost:5214/api/testing/mock-token `
+  -ContentType "application/json" -Body '{"role":"handler"}'
+$headers = @{ Authorization = "Bearer $($tokenResponse.accessToken)" }
+Invoke-RestMethod -Uri http://localhost:5000/api/testing/identity -Headers $headers
+Invoke-RestMethod -Uri http://localhost:5000/api/testing/roles/manager -Headers $headers
+```
+
+The identity probe should return the signed-in test user, role, and organisation. The handler's manager probe should return HTTP 403. Use `supervisor` or `manager` in the token request to check higher role policies. The sample uses the repository's HTTP launch profile on port `5214`.
+
 ## Tests
 
 Run the backend test suite from `backend/`:

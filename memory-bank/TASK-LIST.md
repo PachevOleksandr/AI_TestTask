@@ -34,12 +34,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T03 — Implement identity context, mock Bearer authentication, and authorization
 
-**Status:** TODO  
+**Status:** DONE — 2026-12-06
 **Scope:** Implement assessment-appropriate mock Bearer users for handler, supervisor, and manager, current-user/organisation abstractions, policies, and server-side role/organisation checks.
 
 **Acceptance:** Authenticated requests resolve trusted actor, role, and organisation context; unauthenticated/unauthorized requests map to 401/403; claim/document access is organisation-scoped; request bodies cannot choose actor identity.
 **Traceability:** API-01, ROLE-01–06, X-09; AT-11, AT-15–17.
 **Dependencies:** T02.
+
+**Completion note:** Added signed 15-minute JWT Bearer validation, trusted user/organisation contexts from validated claims, handler/supervisor/manager authorization policies, and a default authenticated-endpoint policy. Mock token issuance and authorization probes exist only in Development. Health probes remain anonymous. See `TEST-RESULTS.md` for automated verification.
 
 ### T04 — Complete API error, validation, correlation, and idempotency contracts
 

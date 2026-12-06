@@ -5,7 +5,7 @@
 Target REST/JSON API based on the assessment and architect review. The API project now has a host, middleware, Swagger, health checks, and global error handling; claim workflow endpoints and handlers remain future implementation. Route details should remain aligned with `REQUIREMENTS.md`; business rules are in `BUSINESS-RULES.md`.
 
 - Prefix: `/api`.
-- Authentication: Bearer token (assessment mock auth is acceptable); derive user and organisation from authenticated context.
+- Authentication: signed JWT Bearer token; derive user and organisation from validated claims. API endpoints require authentication by default, with health checks explicitly anonymous.
 - Commands and queries dispatch through MediatR. Controllers perform HTTP binding, response/status mapping, and file multipart handling only.
 - Use explicit request/response DTOs. Do not bind EF entities directly.
 - State-changing requests may supply `Idempotency-Key`; writes are idempotent when this key is provided as required by the assessment.
@@ -68,6 +68,9 @@ Use one API exception handler to map application exceptions/results to Problem D
 - Never accept `SubmittedBy`, `ApprovedBy`, organisation ID, or caller role as trusted request-body values.
 - Apply organisation scoping to claim, audit, reserve, and document access. Frontend role gating does not secure API endpoints.
 - Use the accepted transition role matrix and reserve threshold rules from `BUSINESS-RULES.md`.
+- Available role policies: `Handler` permits handler/supervisor/manager, `Supervisor` permits supervisor/manager, and `Manager` permits manager.
+- Development-only test routes issue short-lived tokens for the seeded test organisation and expose identity/role probes. They accept only a role selector; actor and organisation IDs are generated server-side. The routes do not exist outside Development.
+- Configure `Authentication:SigningKey` with at least 32 UTF-8 bytes outside Development. Development generates a temporary in-memory key when none is configured; tokens expire after 15 minutes and become invalid after an API restart.
 
 ## Transaction and audit contract
 

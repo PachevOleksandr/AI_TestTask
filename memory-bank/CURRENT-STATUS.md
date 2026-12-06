@@ -13,9 +13,9 @@
 
 ### Implementation status
 
-Backend foundation and T01 persistence work are implemented. Full claims workflow handlers, authorization, Hangfire jobs, and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current migrations have been applied and the API database readiness endpoint returned Healthy. See `TEST-RESULTS.md` for observed build/package/migration checks.
+Backend foundation and T01–T03 work are implemented. Full claims workflow handlers, Hangfire jobs, and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current migrations have been applied and the API database readiness endpoint returned Healthy. See `TEST-RESULTS.md` for observed build/package/migration checks.
 
-The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and a follow-up EF migration has been generated and applied to the configured local database. T02 test foundation and domain rule coverage are complete; workflow handlers, API integration tests, and SQL integration tests remain pending.
+The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and a follow-up EF migration has been generated and applied to the configured local database. T02 domain rule coverage and T03 mock JWT authentication/authorization are complete. Workflow handlers and SQL integration tests remain pending.
 
 ### Pending implementation choices
 
