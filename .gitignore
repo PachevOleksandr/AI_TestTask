@@ -370,3 +370,4 @@ Desktop.ini
 
 # Private
 csfloat_settings.json
+backend/local.settings.json
