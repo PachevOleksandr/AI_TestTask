@@ -52,3 +52,11 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Seed verification:** `sqlcmd` using the same server/database and integrated authentication reported 5 Policies, 10 CauseOfLossCodes, 12 ClaimStatusTransitions, 1 ClaimNumberCounter, and 0 ReservePostingProjections.
 - **Tests:** Not run; no test project exists yet (planned in T02).
 - **Note:** PowerShell `Invoke-WebRequest` threw a local null-reference exception while probing the endpoint; the same endpoint was verified successfully with `curl.exe`.
+
+## 2026-12-06 — T02 backend test foundation and domain rule coverage
+
+- **Test project:** Added `backend/tests/ClaimsModule.Tests` targeting .NET 9, using xUnit v3 3.2.2, VSTest adapter 3.1.5, Microsoft.NET.Test.Sdk 18.12.0, and EF Core InMemory 9.0.2.
+- **Coverage:** 28 tests cover seeded transition edges/roles, FNOL critical and warning rules, claim opening/closure and claimant-removal conditions, reserve thresholds and negative recoveries, approval authority/self-approval, aggregate limit override, SQL decimal amount boundaries, and append-only audit/reserve SaveChanges protection.
+- **Tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-restore` — passed, 28 passed, 0 failed, 0 skipped.
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Limit:** Persistence tests use EF Core InMemory and verify application-level SaveChanges guards. They do not verify SQL Server constraints or API handler behavior; those remain for later tasks.

@@ -42,6 +42,16 @@ In PowerShell, the environment variable is process-scoped. The application refus
 - Liveness: `/health/live` (does not query SQL Server)
 - Readiness: `/health/ready` (checks the configured SQL Server context)
 
+## Tests
+
+Run the backend test suite from `backend/`:
+
+```powershell
+dotnet test ClaimsModule.sln
+```
+
+Domain policy tests are database-independent. Persistence append-only guard tests use EF Core InMemory; they do not replace SQL Server integration tests.
+
 ## Seed data
 
 The initial EF Core migration seeds the assessment's five simulated policies, their coverage types, ten active cause-of-loss codes, allowed claim status transitions, and the 2026 claim-number counter for the fixed assessment organisation.

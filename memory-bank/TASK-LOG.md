@@ -20,6 +20,13 @@
 - Verified migration seed counts: 5 policies, 10 cause codes, 12 status transitions, and one claim-number counter.
 - No tests were run because the test foundation is T02. No secret values were copied to tracked files or output.
 
+## 2026-12-06 — T02 test foundation and domain rule coverage
+
+- Added `backend/tests/ClaimsModule.Tests` with xUnit v3 and EF Core InMemory; registered it in the solution.
+- Added reusable domain policies and tests for seeded claim transitions, FNOL issues, opening/closure, claimant removal, reserve authority, self-approval, aggregate overrides, and immutable ledgers.
+- `dotnet test ClaimsModule.sln --no-restore` passed 28 tests; `dotnet build ClaimsModule.sln --no-restore` succeeded with 0 warnings and 0 errors.
+- Tests are database-independent; API handler and SQL integration coverage remains for later tasks.
+
 ## 2026-12-03 — Assessment requirements traceability
 
 - Read repository instructions and both assessment DOCX sources.

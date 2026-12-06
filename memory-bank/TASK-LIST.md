@@ -12,7 +12,7 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T01 — Complete persistence model and migration setup
 
-**Status:** DONE — 2026-12-06  
+**Status:** DONE — 2026-12-06
 **Scope:** Compare the implemented EF model and migration against the logical schema and DEC-07. Add only missing entities, mappings, indexes, constraints, concurrency columns, soft-delete filters, and seeds needed by planned workflows. Keep `ClaimAuditLog` and immutable `ReserveHistory` append-only. Include posting outcome/projection storage required before GL jobs. Add durable job-intent schema only if T09 selects an outbox.
 
 **Acceptance:** Required claim, validation acknowledgement, reserve, document, audit, posting outcome/projection, and counter data can be persisted with documented precision, UTC types, organisation scope, relationships, and concurrency rules; a fresh database is reproducible from migrations and seed data. Outbox intent data is included only if selected in T09.
@@ -23,12 +23,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T02 — Add backend test foundation and domain rule coverage
 
-**Status:** TODO  
+**Status:** DONE — 2026-12-06
 **Scope:** Create appropriate test projects and establish focused unit/integration test conventions for domain invariants, validators, handlers, and persistence behavior.
 
 **Acceptance:** Tests cover lifecycle transition matrix, FNOL critical/warning behavior, reserve thresholds/sign rules, claimant/closure rules, self-approval, aggregate limit/override, and immutable ledgers; test setup can run without production credentials or real personal data.
 **Traceability:** SM-01–06, FNOL-01–10, RES-01–09, ROLE-05, X-01–04; AT-02, AT-04–10, AT-14.
 **Dependencies:** T01.
+
+**Completion note:** Added a .NET 9 xUnit test project and reusable domain policies for transitions, FNOL validation, opening/closure, claimant removal, reserve authority/approval, and aggregate override. Append-only SaveChanges behavior is covered with EF InMemory. Workflow-handler/API and SQL integration coverage remains with later vertical slices.
 
 ### T03 — Implement identity context, mock Bearer authentication, and authorization
 
