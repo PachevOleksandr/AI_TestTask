@@ -2,7 +2,7 @@
 
 ## Status and conventions
 
-Target REST/JSON API based on the assessment and architect review. The repository has no API implementation yet. Route details should remain aligned with `REQUIREMENTS.md`; business rules are in `BUSINESS-RULES.md`.
+Target REST/JSON API based on the assessment and architect review. The API project now has a host, middleware, Swagger, health checks, and global error handling; claim workflow endpoints and handlers remain future implementation. Route details should remain aligned with `REQUIREMENTS.md`; business rules are in `BUSINESS-RULES.md`.
 
 - Prefix: `/api`.
 - Authentication: Bearer token (assessment mock auth is acceptable); derive user and organisation from authenticated context.

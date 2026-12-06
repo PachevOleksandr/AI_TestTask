@@ -12,6 +12,43 @@
 - **Scope:** Architect-reviewed target design and supporting logical database/API design docs.
 - **Tests/builds:** Not run. No application source or behavior was changed.
 - **Verification performed:** Reviewed the documentation diff and checked Markdown whitespace with `git diff --check`.
-- **Open design issue:** Owner confirmation is required for treatment of soft-delete columns on immutable audit and reserve history before schema implementation.
+- **Issue disposition:** The soft-delete/immutable-history conflict was open during the architecture design and was later resolved by owner approval of DEC-07 before schema work.
+
+## 2026-12-03 — .NET 9 backend foundation
+
+- **SDK:** .NET SDK 9.0.200 selected through repository `global.json`.
+- **Build:** `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Migration generation:** `dotnet tool run dotnet-ef migrations script --idempotent --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.Persistence --output migration-check.sql` — succeeded after final model update; generated a 35,154-byte idempotent SQL script, then removed the temporary script. It includes the organisation-scoped cause-code alternate key and LossEvent FK.
+- **Dependency audit:** `dotnet list ClaimsModule.sln package --vulnerable --include-transitive` — no vulnerable packages reported across the five projects.
+- **Tests:** Not run, per task instructions.
+- **Database application:** Not run; no SQL Server connection was configured, so the migration remains unapplied.
+- **Migration integrity note:** `ReserveHistory` is immutable. A future GL job must record posting outcomes append-only or via a separate projection; this scaffold does not yet include that job outcome model.
+- **Environment note:** A first build attempt before adding `global.json` selected SDK 10.0.404 and failed because the .NET 9 targeting pack was unavailable to that SDK invocation. Pinning the supported SDK 9 line resolved it; all successful verification above used 9.0.200.
 
 For future implementation work, record each command, environment, observed result, and known limitation here. The scenarios in `ACCEPTANCE-CRITERIA.md` are derived criteria, not evidence that corresponding tests exist or have passed.
+
+## Backend folder relocation
+
+The backend solution and its build/tool configuration now live under `backend/`. Commands in the earlier entries document the commands that were actually run before relocation. Run current backend commands from `backend/` (see `backend/README.md`) so the nested `global.json` and local tool manifest are used.
+
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors, using the .NET 9 SDK selected by `backend/global.json`.
+- **Tests:** Not run; the relocation changed project paths and documentation only.
+
+## 2026-12-06 — T01 persistence model and migration
+
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Migration:** `dotnet tool run dotnet-ef migrations add AddReservePostingProjectionAndClaimQueryIndexes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.Persistence --output-dir Migrations` — succeeded.
+- **Migration script:** `dotnet tool run dotnet-ef migrations script --idempotent --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.Persistence --output migration-check.sql` — succeeded; generated 37,820 bytes. Checked for the posting projection table and handler/loss-date indexes, then removed the temporary script.
+- **Model/migration consistency:** `dotnet tool run dotnet-ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.Persistence` — succeeded; no model changes remain outside the migration snapshot.
+- **At T01 completion:** No test project existed (creation is T02); the new migration had not yet been applied. Local database setup and migration application are recorded in the following entry.
+
+## 2026-12-06 — Local SQL configuration and database setup
+
+- **Local configuration:** Created gitignored `backend/local.settings.json` using the existing local `SERVER`, `Database`, and AutoMapper license inputs. The SQL connection uses Windows integrated authentication because no SQL username/password keys were provided. Secret values were not printed or added to tracked files.
+- **Build:** From `backend/`, `dotnet restore ClaimsModule.sln` and `dotnet build ClaimsModule.sln --no-restore` — succeeded; build had 0 warnings and 0 errors.
+- **Connectivity:** `dotnet tool run dotnet-ef migrations list --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.Persistence` connected successfully and showed both migrations pending before update.
+- **Migration application:** `dotnet tool run dotnet-ef database update --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.Persistence` — succeeded; applied `InitialCreate` and `AddReservePostingProjectionAndClaimQueryIndexes`.
+- **Post-update check:** `dotnet tool run dotnet-ef migrations list --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.Persistence` listed both migrations with no pending marker. API `/health/ready` returned HTTP 200 `Healthy` using the same settings file.
+- **Seed verification:** `sqlcmd` using the same server/database and integrated authentication reported 5 Policies, 10 CauseOfLossCodes, 12 ClaimStatusTransitions, 1 ClaimNumberCounter, and 0 ReservePostingProjections.
+- **Tests:** Not run; no test project exists yet (planned in T02).
+- **Note:** PowerShell `Invoke-WebRequest` threw a local null-reference exception while probing the endpoint; the same endpoint was verified successfully with `curl.exe`.

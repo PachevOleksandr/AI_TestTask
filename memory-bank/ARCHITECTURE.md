@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is the solution-architect's target design, based on the assessment and accepted clarifications. The repository currently has no backend solution, Angular project, or application source to review; this design is not evidence that any architecture has been implemented. The soft-delete policy for immutable history is a pending owner decision before schema implementation (see the open question at the end).
+This is the solution-architect's target design, based on the assessment and accepted clarifications. A five-project backend foundation and initial EF model/migration have since been added; workflow handlers, background jobs, and Angular features remain future work. This document describes the intended architecture, while `CURRENT-STATUS.md` records what is implemented. The owner accepted DEC-07: immutable audit and reserve history are excluded from soft-delete updates.
 
 ## Required stack
 
@@ -40,7 +40,8 @@ Angular frontend calls the API through typed feature services.
 - **LossEvent:** claim's loss date, description, cause code, location, and optional estimate. Owned by Claim for FNOL atomicity.
 - **ClaimParty / ClaimRiskObject:** owned claim records with supported role/type values and soft removal where applicable.
 - **Reserve component/balance:** claim and component type with a concurrency token/current approved balance projection. The projection is not the financial source of truth.
-- **ReserveHistory transaction:** immutable reserve submission/approval/rejection/retraction and posting history, with amount/delta, prior/new balance, actor, reason, timestamps, approval reference, idempotency key, and posting status. Reserve balances are derived from history; the history must not be overwritten to represent a change.
+- **ReserveHistory transaction:** immutable reserve submission/approval/rejection/retraction record, with amount/delta, prior/new balance, actor, reason, timestamps, approval reference, idempotency key, and initial posting status. Reserve balances are derived from history; the history must not be overwritten to represent a change.
+- **Reserve posting outcome:** maintain a separate `ReservePostingProjection` linked one-to-one to ReserveHistory. Since ReserveHistory is immutable, Hangfire must never update its PostingStatus/PostingJobId columns; current status, job ID, journal result, and failure details belong in the projection.
 - **ClaimDocument metadata:** claim association, storage key, file metadata, uploader, and timestamp. Binary bytes live behind `IStorageService`.
 - **ClaimAuditLog:** separate append-only record, not an editable Claim child collection. Never load all audit records with Claim.
 - **Policy, CauseOfLossCode, and transition/status references:** seeded/read-only data. Policy is simulated; do not create a full Policy bounded context.
@@ -75,11 +76,12 @@ The assessment requires an immediate Hangfire job after approval but does not re
 
 - Use `IEntityTypeConfiguration<T>` Fluent mappings, migrations, `DECIMAL(19,4)`, UTC `DATETIMEOFFSET(7)`, sequential GUID defaults, audit columns, organisation/tenant key, and rowversion on aggregate roots.
 - Add unique constraint/index for `(OrganisationId, ClaimNumber)` and appropriate lookup/filter indexes (status/loss date/assignee/cause/policy; claim ID plus created time for histories).
+- Enforce loss-event cause-code reference with alternate key `(OrganisationId, Code)` and FK `(OrganisationId, CauseOfLossCode)`.
 - Configure foreign keys and delete behaviors deliberately; use soft removal for business records where allowed, not cascade physical deletion of history.
 - Apply tenant/organisation and soft-delete filters to ordinary business records. Query handlers use explicit projections and no tracking.
 - Claim number counter is keyed by organisation and year, incremented in the same transaction as claim persistence.
 - Seed policies, causes, statuses, and reference values through `HasData` or migrations; no schema creation SQL at application startup.
-- **Pending owner decision:** the assessment applies soft-delete columns broadly, yet audit and reserve history must be immutable and append-only. Recommended interpretation is to exempt these immutable ledgers from soft deletion; any privacy/retention need should use a separate controlled retention policy that does not mutate audit history. Do not finalize schema until this conflict is confirmed.
+- **Accepted exception (DEC-07):** the assessment applies soft-delete columns broadly, yet audit and reserve history must be immutable and append-only. `ClaimAuditLog` and immutable `ReserveHistory` omit soft-delete fields and are not mutable/deletable by application operations. Any privacy/retention need requires a separate controlled policy that does not mutate the audit ledger.
 
 ## Validation pipeline
 
@@ -118,6 +120,8 @@ Use one API exception handler and ASP.NET Core Problem Details responses. Preser
 
 Define `IStorageService` in Application; implement `AzureBlobStorageService` and `LocalFileSystemStorageService` in Infrastructure.
 
+- For local development, connect the Azure Blob SDK to Azurite rather than a live Azure account. Keep Azurite endpoint/configuration in local-only settings; no Azure storage credential is needed for this mode. The filesystem provider remains available as a configurable fallback. See `SECRETS-AND-LOCAL-DEV.md` for local credential locations and current configuration gaps.
+
 - Validate allowlisted MIME type, size (50 MB max), and sanitized filename before storing.
 - Azure uses container `claim-documents`, organisation/claim path, and one-hour SAS download; bytes are fetched directly from Blob Storage.
 - Local storage uses the configured upload root and returns an application download URL. The handler authorizes organisation/claim access before serving; never expose the upload root as static content.
@@ -125,7 +129,7 @@ Define `IStorageService` in Application; implement `AzureBlobStorageService` and
 
 ## Risks and open decisions
 
-1. **Soft delete vs immutable history (owner confirmation required before schema implementation):** broad soft-delete convention conflicts with append-only audit/reserve ledgers. Architect recommends no soft-delete mutation for these ledger tables.
+1. **Soft delete vs immutable history (resolved by DEC-07):** immutable audit/reserve ledgers are excluded from soft-delete updates.
 2. **Outbox (recommendation, assessment does not require it):** improves reserve approval/job enqueue reliability but adds an intent table and dispatcher.
 3. **Reserve aggregate concurrency:** per-transaction authority alone does not prevent concurrent approvals from crossing the aggregate limit; serialize/recompute within the transaction.
 4. **Claim-number contention:** strict no-gap numbering serializes claim allocation per organisation/year.
@@ -134,7 +138,7 @@ Define `IStorageService` in Application; implement `AzureBlobStorageService` and
 
 - `REQUIREMENTS.md`: traceable assessment requirements.
 - `BUSINESS-RULES.md`: business invariants and accepted interpretations.
-- `DECISIONS.md`: six owner-approved resolutions; new choices above are recommendations or pending, not accepted decisions.
+- `DECISIONS.md`: seven owner-approved interpretations; the outbox remains a recommendation, not an assessment requirement.
 - `DATABASE-DESIGN.md`: logical entities, keys, indexes, mappings, and open schema conflict.
 - `API-DESIGN.md`: endpoint/use-case mapping and HTTP error contract.
 - `ACCEPTANCE-CRITERIA.md`: derived verification scenarios.

@@ -116,25 +116,41 @@ For Azure, return a one-hour SAS URL and let the browser retrieve bytes directly
 - Local fallback requires an authorized download handler and appropriate content-disposition/type headers.
 - Both providers preserve claim-level access control.
 
-## Pending owner decision: soft-delete treatment for immutable history
+## DEC-07: Exclude immutable ledgers from soft-delete updates
 
-**Status:** Pending owner confirmation | **Raised:** 2026-12-03
+**Status:** Accepted | **Accepted:** 2026-12-03
 **Source:** Candidate Specification §15.1 and §14; Fullstack Assessment §3.2 and Candidate Specification §6.6
 
 ### Conflict
 
 The assessment applies soft-delete columns broadly to tables, while it also requires the ClaimAuditLog to be immutable/append-only and reserve history to retain every transaction. Setting `IsDeleted` is an update and conflicts with a strict immutable ledger.
 
-### Architect recommendation
+### Decision
 
 Exclude `ClaimAuditLog` and immutable `ReserveHistory` from soft-delete mutation. Keep them retained and block update/delete operations in application code (and database permissions where practical). Continue soft delete for ordinary business records where allowed.
 
-### Decision needed
+### Consequences
 
-Confirm this exception before implementing the database schema/migrations. If it is not accepted, the schema must reconcile the conflicting requirements another way before code is written.
+- The immutable ledgers omit mutable `IsDeleted`/`DeletedAt` columns; this is the accepted exception to the broad table convention.
+- Ordinary business/master records retain soft-delete fields and query filters where applicable.
+- Ledger retention and any future privacy redaction must be designed separately without mutating audit history.
 
 ## Architecture recommendation: transactional Hangfire outbox
 
 **Status:** Recommended, not an assessment requirement | **Raised:** 2026-12-03
 
 Persist a GL job intent in the reserve-approval transaction, then dispatch it to Hangfire. This closes the failure window between committing approval and successfully enqueuing the job. The trade-off is one intent table and dispatcher. Evaluate and record the choice during implementation planning; this recommendation is not yet an owner-approved decision.
+
+## DEC-08: Use Azurite for local blob development
+
+**Status:** Accepted | **Date:** 2026-12-06
+
+### Decision
+
+Local development uses Azurite as the Azure Blob Storage emulator instead of a live Azure storage account. Keep the Azure Blob provider so the same integration can target Azure in deployment. Retain the configurable local filesystem provider as a fallback.
+
+### Consequences
+
+- Local storage development needs an Azurite endpoint/connection setting, but no Azure account credential.
+- Deployment still needs Azure storage configuration or an appropriate managed identity.
+- Keep all local credentials and endpoint configuration out of tracked files; see `SECRETS-AND-LOCAL-DEV.md`.

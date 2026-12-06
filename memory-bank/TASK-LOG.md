@@ -1,5 +1,25 @@
 # Task Log
 
+## 2026-12-06 — Backend folder relocation
+
+- Moved the .NET solution, source projects, SDK/tool configuration, shared build properties, and backend README under `backend/`.
+- Updated backend setup instructions and memory-bank references for the new paths; the root-level requirements, memory bank, secrets, and repository instructions remain at the repository root.
+- `dotnet build ClaimsModule.sln --no-restore` from `backend/` succeeded with 0 warnings and 0 errors. No tests were run for this path-only relocation.
+
+## 2026-12-06 — T01 persistence model and migration
+
+- Added `ReservePostingProjection` so Hangfire can record current posting state without updating immutable `ReserveHistory`.
+- Added organisation filtering for claim-number counters and dashboard indexes for assigned handler and loss date.
+- Generated `AddReservePostingProjectionAndClaimQueryIndexes`; the idempotent migration SQL script was generated and inspected, then the temporary script was removed.
+- Build and migration generation succeeded. No tests were run because the test foundation is T02; the migration was not applied because no database is configured.
+
+## 2026-12-06 — Local SQL configuration and migrations
+
+- Added a gitignored `backend/local.settings.json` and configuration loading shared by API startup and EF design-time commands; generated its SQL connection string from the provided local server/database entries using Windows integrated authentication.
+- Restored and built the solution successfully, applied both migrations, confirmed no migrations remain pending, and verified `/health/ready` returns HTTP 200 `Healthy`.
+- Verified migration seed counts: 5 policies, 10 cause codes, 12 status transitions, and one claim-number counter.
+- No tests were run because the test foundation is T02. No secret values were copied to tracked files or output.
+
 ## 2026-12-03 — Assessment requirements traceability
 
 - Read repository instructions and both assessment DOCX sources.
@@ -15,3 +35,13 @@
 - Updated `ARCHITECTURE.md`; added supporting `DATABASE-DESIGN.md` and `API-DESIGN.md`.
 - Recorded the soft-delete versus immutable-history conflict as pending owner confirmation; outbox remains a recommendation rather than an accepted requirement.
 - No application code changed and no tests/builds were run.
+
+## 2026-12-03 — .NET 9 backend foundation
+
+- Backend Engineer created the five-project .NET 9 solution and initial persistence/API foundation.
+- Owner confirmed DEC-07; audit and reserve history have no soft-delete columns and EF rejects modifications/deletes.
+- Pinned SDK selection to .NET 9 using `global.json`; package and local EF tool versions support net9.
+- Added SQL Server configuration, EF Core mappings/migration and simulated reference/policy seed data, MediatR/FluentValidation registration, structured JSON console logging, Problem Details exception handling, and health endpoints.
+- AutoMapper pinned to patched 15.1.4; license key is configuration-only and must be provided outside source control.
+- Added the organisation-scoped cause-code alternate key and LossEvent FK after review.
+- Build, migration script generation, and package vulnerability audit succeeded on SDK 9.0.200. No tests run; migration not applied because no SQL Server connection was configured. Details in `TEST-RESULTS.md`.
