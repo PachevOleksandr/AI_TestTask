@@ -154,3 +154,23 @@ Local development uses Azurite as the Azure Blob Storage emulator instead of a l
 - Local storage development needs an Azurite endpoint/connection setting, but no Azure account credential.
 - Deployment still needs Azure storage configuration or an appropriate managed identity.
 - Keep all local credentials and endpoint configuration out of tracked files; see `SECRETS-AND-LOCAL-DEV.md`.
+
+## DEC-09: Persist keyed command results transactionally
+
+**Status:** Accepted | **Date:** 2026-12-06
+**Source:** API-01; owner clarification during T04.
+
+### Context
+
+The assessment requires writes with a supplied `Idempotency-Key` to be idempotent, but does not define persistence or replay behavior. In-memory tracking would lose protection on restart and cannot atomically prevent duplicate business and audit writes.
+
+### Decision
+
+Persist a generic `IdempotencyRecord` in SQL Server, uniquely scoped by organisation, hashed request target, and key. Store a hash of the content type/body and the serialized MediatR command result. The application pipeline replays the saved result for identical input and returns 409 when the key is reused with a different payload or response contract. The record and command effects commit in the same SQL transaction. Keys are limited to 255 characters and records do not expire currently.
+
+### Consequences
+
+- Retried writes do not repeat claim/reserve/audit effects after completion or process restart.
+- Keyed handlers use the scoped `ClaimsDbContext`; the idempotency store owns the transaction unless an outer transaction already exists.
+- Request bodies are hashed rather than stored. Saved command results remain in the database, so write responses should contain only fields needed for replay; no cleanup/expiry policy is implemented yet.
+- Raw request body and content type are hashed, so syntactically different bodies are treated as different input even when they deserialize to equivalent values.

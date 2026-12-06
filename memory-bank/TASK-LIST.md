@@ -45,12 +45,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T04 — Complete API error, validation, correlation, and idempotency contracts
 
-**Status:** TODO  
+**Status:** DONE — 2026-12-06
 **Scope:** Implement consistent 422 Problem Details with field-keyed errors and workflow blockers/valid transitions, CorrelationId propagation, and supplied `Idempotency-Key` handling for writes.
 
 **Acceptance:** API responses follow API-DESIGN; trace/correlation identifiers reach logs and audit events; repeated idempotent writes do not duplicate state or audit effects; internal exception details are not exposed.
 **Traceability:** API-01, API-11, AUD-05, X-02; AT-11, AT-14.
 **Dependencies:** T03.
+
+**Completion note:** Added consistent 400/422/409/500 Problem Details, field-key normalization, trace/correlation identifiers, and a SQL-backed idempotency record/pipeline with replay and payload-conflict behavior. DEC-09 records the persistence and replay contract. See `TEST-RESULTS.md` for automated and migration verification.
 
 ### T05 — Implement FNOL creation and policy/reference lookup vertical slice
 

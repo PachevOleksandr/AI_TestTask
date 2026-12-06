@@ -1,6 +1,6 @@
 using FluentValidation;
+using ClaimsModule.Application.Abstractions;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClaimsModule.API.Errors;
@@ -23,6 +23,7 @@ public sealed class GlobalExceptionHandler(
         {
             ValidationException => (StatusCodes.Status422UnprocessableEntity, "One or more validation errors occurred.", "VALIDATION_FAILED"),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "The resource changed while this request was being processed.", "CONCURRENCY_CONFLICT"),
+            IdempotencyConflictException => (StatusCodes.Status409Conflict, "The Idempotency-Key conflicts with a previous request.", "IDEMPOTENCY_CONFLICT"),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "The requested resource was not found.", "RESOURCE_NOT_FOUND"),
             UnauthorizedAccessException => (StatusCodes.Status403Forbidden, "The operation is not permitted.", "FORBIDDEN"),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", "INTERNAL_ERROR")
@@ -41,24 +42,17 @@ public sealed class GlobalExceptionHandler(
                 httpContext.TraceIdentifier);
         }
 
-        var problem = new ProblemDetails
-        {
-            Type = $"urn:claims-module:problem:{code.ToLowerInvariant()}",
-            Title = title,
-            Status = status,
-            Instance = httpContext.Request.Path
-        };
-        problem.Extensions["code"] = code;
-        problem.Extensions["traceId"] = httpContext.TraceIdentifier;
-
+        IDictionary<string, string[]>? errors = null;
         if (exception is ValidationException validationException)
         {
-            problem.Extensions["errors"] = validationException.Errors
-                .GroupBy(failure => failure.PropertyName)
+            errors = validationException.Errors
+                .GroupBy(failure => ApiProblemDetailsFactory.NormalizeFieldName(failure.PropertyName))
                 .ToDictionary(
                     group => group.Key,
                     group => group.Select(failure => failure.ErrorMessage).Distinct().ToArray());
         }
+
+        var problem = ApiProblemDetailsFactory.Create(httpContext, status, title, code, errors);
 
         httpContext.Response.StatusCode = status;
         await problemDetailsService.WriteAsync(new ProblemDetailsContext

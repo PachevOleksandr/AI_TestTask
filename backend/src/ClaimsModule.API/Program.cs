@@ -28,6 +28,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddScoped<ClaimsModule.Application.Abstractions.ICorrelationContext, HttpCorrelationContext>();
+builder.Services.AddScoped<HttpIdempotencyContext>();
+builder.Services.AddScoped<ClaimsModule.Application.Abstractions.IRequestIdempotencyContext>(services =>
+    services.GetRequiredService<HttpIdempotencyContext>());
 var signingKey = builder.Configuration["Authentication:SigningKey"];
 if (string.IsNullOrWhiteSpace(signingKey))
 {
@@ -42,32 +46,7 @@ if (string.IsNullOrWhiteSpace(signingKey))
 builder.Services.AddClaimsModuleAuthentication(signingKey);
 builder.Services.AddControllers();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
-{
-    options.InvalidModelStateResponseFactory = context =>
-    {
-        var errors = context.ModelState
-            .Where(item => item.Value?.Errors.Count > 0)
-            .ToDictionary(
-                item => item.Key,
-                item => item.Value!.Errors
-                    .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
-                        ? "The supplied value is invalid."
-                        : error.ErrorMessage)
-                    .ToArray());
-
-        var problem = new ValidationProblemDetails(errors)
-        {
-            Type = "urn:claims-module:problem:validation",
-            Title = "One or more validation errors occurred.",
-            Status = StatusCodes.Status422UnprocessableEntity,
-            Instance = context.HttpContext.Request.Path
-        };
-        problem.Extensions["code"] = "VALIDATION_FAILED";
-        problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
-
-        return new UnprocessableEntityObjectResult(problem);
-    };
-});
+    options.InvalidModelStateResponseFactory = ApiProblemDetailsFactory.CreateModelStateResponse);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -78,12 +57,14 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<IdempotencyRequestMiddleware>();
 
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions

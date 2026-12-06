@@ -90,6 +90,14 @@ The assessment requires an immediate Hangfire job after approval but does not re
 - FNOL validation returns Critical and Warning issues. Persist issues whose lifecycle/acknowledgement must be tracked. Critical issues block opening; policy-period warning requires acknowledgement; no-policy acknowledgement does not enable reserves.
 - Angular may mirror simple field feedback but API/domain logic is authoritative; do not duplicate reserve authority or transition behavior only in the UI.
 
+## Request idempotency and correlation
+
+- Correlation middleware accepts `X-Correlation-ID` as a GUID or generates one, echoes it in the response, adds it to log scopes, and exposes it through `ICorrelationContext` for audit writes. Problem Details include both `traceId` and `correlationId`.
+- For a write carrying `Idempotency-Key`, request middleware computes hashed scope and payload fingerprints without storing the raw request body. The MediatR idempotency behavior calls the persistence store, which wraps the command, business/audit writes, and serialized command result in one SQL transaction.
+- The unique key is `(OrganisationId, ScopeHash, IdempotencyKey)`. Scope hashes cover HTTP method and request target; payload hashes cover content type and raw body. Same-key/same-input requests replay the stored result. A different payload or response contract for the key returns 409.
+- Keyed command handlers use the scoped `ClaimsDbContext` and must not commit an independent transaction; the idempotency store owns the command transaction when one is not already active. Database execution strategy retries are applied to that transaction.
+- Idempotency records currently do not expire. Keep persisted command results small and avoid returning unnecessary personal data from write commands. Any retention/cleanup policy must preserve the duplicate-write guarantee for its documented window.
+
 ## Authorization model
 
 - Use the assessment-permitted mock Bearer authentication for the assessment. Claims carry authenticated user ID, role, and organisation context.

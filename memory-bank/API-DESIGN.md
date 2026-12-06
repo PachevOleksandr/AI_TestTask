@@ -8,7 +8,7 @@ Target REST/JSON API based on the assessment and architect review. The API proje
 - Authentication: signed JWT Bearer token; derive user and organisation from validated claims. API endpoints require authentication by default, with health checks explicitly anonymous.
 - Commands and queries dispatch through MediatR. Controllers perform HTTP binding, response/status mapping, and file multipart handling only.
 - Use explicit request/response DTOs. Do not bind EF entities directly.
-- State-changing requests may supply `Idempotency-Key`; writes are idempotent when this key is provided as required by the assessment.
+- State-changing requests may supply `Idempotency-Key` (1–255 characters). For keyed MediatR writes, the response DTO, business changes, audit entries, and idempotency record commit in one SQL transaction. Repeating the same key with the same request target and exact request body replays the saved command result; reusing it for different input returns 409. Records are organisation-scoped and currently have no expiry.
 - Paginated endpoints should use consistent page/pageSize and return items plus total count. Audit/history are ordered newest first.
 
 ## Endpoint-to-use-case map
@@ -49,6 +49,8 @@ Use the assessment-required HTTP 422 structured validation shape:
 
 The `type` URI must be stable and owned by the application; the sample host is illustrative, not a required domain. `errors` is field-keyed. Workflow failures may additionally include structured blockers or `validNextStatuses`. Keep reserve self-approval's specified text: `Self-approval is not permitted.`
 
+Malformed JSON and invalid idempotency headers return 400 Problem Details. Semantically invalid request models and FluentValidation errors return 422 with camelCase field keys. Unexpected errors return an opaque 500 response; details remain in server logs.
+
 Map errors consistently:
 
 - 400: malformed request/binding failure.
@@ -71,6 +73,7 @@ Use one API exception handler to map application exceptions/results to Problem D
 - Available role policies: `Handler` permits handler/supervisor/manager, `Supervisor` permits supervisor/manager, and `Manager` permits manager.
 - Development-only test routes issue short-lived tokens for the seeded test organisation and expose identity/role probes. They accept only a role selector; actor and organisation IDs are generated server-side. The routes do not exist outside Development.
 - Configure `Authentication:SigningKey` with at least 32 UTF-8 bytes outside Development. Development generates a temporary in-memory key when none is configured; tokens expire after 15 minutes and become invalid after an API restart.
+- Requests may carry `X-Correlation-ID` as a non-empty GUID. Missing or invalid values are replaced with a generated GUID and returned in the same response header. The value is available to application services through `ICorrelationContext`, included in request logging scopes and Problem Details, and should be copied to each audit event written by that request. `traceId` remains the ASP.NET request trace identifier.
 
 ## Transaction and audit contract
 

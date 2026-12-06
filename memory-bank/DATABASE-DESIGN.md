@@ -2,7 +2,7 @@
 
 ## Status
 
-Logical target design based on the assessment and architect review. The EF model and initial migration now exist; the migration was generated but not applied to SQL Server. Implementation progress is tracked in `CURRENT-STATUS.md`. The owner accepted DEC-07: immutable history is excluded from soft-delete updates.
+Logical target design based on the assessment and architect review. The EF model and migrations exist and have been applied to the configured local SQL Server database. Implementation progress is tracked in `CURRENT-STATUS.md`. The owner accepted DEC-07: immutable history is excluded from soft-delete updates.
 
 ## Conventions
 
@@ -30,6 +30,7 @@ Logical target design based on the assessment and architect review. The EF model
 | CauseOfLossCode | Seeded active reference | Unique code; active flag and category |
 | Policy | Minimal simulated seeded reference data | Policy number, client, effective/expiry dates, status, coverages |
 | ClaimNumberCounter | Transactional sequence by organisation/year | Composite key `(OrganisationId, ClaimYear)`; increment in the claim creation transaction |
+| IdempotencyRecord | Saved command result for a keyed write | Unique `(OrganisationId, ScopeHash, IdempotencyKey)`; stores request hash, response type, and serialized command result; tenant-filtered; committed with business and audit rows |
 | ReservePostingOutbox (recommended) | Durable intent to enqueue a GL job | Unique idempotency key, payload/reference, enqueue state, retry metadata; not explicitly required by assessment |
 
 The current reserve balance is a projection/read model. Immutable ReserveHistory remains the authoritative source for amount changes and approvals. Avoid putting the full reserve or audit history into the Claim navigation graph.

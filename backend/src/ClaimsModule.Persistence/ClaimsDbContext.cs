@@ -9,7 +9,8 @@ namespace ClaimsModule.Persistence;
 
 public sealed class ClaimsDbContext(
     DbContextOptions<ClaimsDbContext> options,
-    IOrganisationContext organisationContext) : DbContext(options)
+    IOrganisationContext organisationContext,
+    ICorrelationContext? correlationContext = null) : DbContext(options)
 {
     public Guid CurrentOrganisationId => organisationContext.OrganisationId;
 
@@ -28,6 +29,7 @@ public sealed class ClaimsDbContext(
     public DbSet<Policy> Policies => Set<Policy>();
     public DbSet<PolicyCoverage> PolicyCoverages => Set<PolicyCoverage>();
     public DbSet<ClaimNumberCounter> ClaimNumberCounters => Set<ClaimNumberCounter>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,8 +67,39 @@ public sealed class ClaimsDbContext(
             entity.OrganisationId == CurrentOrganisationId);
         modelBuilder.Entity<ReservePostingProjection>().HasQueryFilter(entity =>
             entity.OrganisationId == CurrentOrganisationId);
+        modelBuilder.Entity<IdempotencyRecord>().HasQueryFilter(entity =>
+            entity.OrganisationId == CurrentOrganisationId);
+
+        if (string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal))
+        {
+            ConfigureSqliteTestCompatibility(modelBuilder);
+        }
 
         base.OnModelCreating(modelBuilder);
+    }
+
+    private static void ConfigureSqliteTestCompatibility(ModelBuilder modelBuilder)
+    {
+        // SQLite is used only for database-independent transaction tests; production remains SQL Server.
+        foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
+        {
+            if (property.GetColumnType() == "nvarchar(max)" || property.GetColumnType() == "datetimeoffset(7)")
+            {
+                property.SetColumnType("TEXT");
+            }
+
+            if (property.GetDefaultValueSql() == "NEWSEQUENTIALID()")
+            {
+                property.SetDefaultValueSql(null);
+            }
+
+            if (property.ClrType == typeof(byte[]) && property.IsConcurrencyToken)
+            {
+                property.IsConcurrencyToken = false;
+                property.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
+                property.SetDefaultValue(Array.Empty<byte>());
+            }
+        }
     }
 
     public override int SaveChanges()
@@ -100,7 +133,7 @@ public sealed class ClaimsDbContext(
         var now = DateTimeOffset.UtcNow;
         foreach (EntityEntry entry in ChangeTracker.Entries())
         {
-            if ((entry.Entity is ReserveHistory or ClaimAuditLog) &&
+            if ((entry.Entity is ReserveHistory or ClaimAuditLog or IdempotencyRecord) &&
                 (entry.State is EntityState.Modified or EntityState.Deleted))
             {
                 throw new InvalidOperationException("Append-only ledger records cannot be updated or deleted.");
@@ -129,6 +162,11 @@ public sealed class ClaimsDbContext(
                 {
                     auditableEntity.UpdatedAt = now;
                 }
+            }
+
+            if (entry.Entity is ClaimAuditLog auditLog && entry.State == EntityState.Added)
+            {
+                auditLog.CorrelationId = correlationContext?.CorrelationId ?? auditLog.CorrelationId;
             }
         }
     }

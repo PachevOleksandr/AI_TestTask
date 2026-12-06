@@ -68,3 +68,13 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Coverage:** TestServer exercises default authentication enforcement (401), valid signed JWT identity resolution including user and organisation claims, handler role denials (403), supervisor/manager policy access, and rejection of a tampered token (401).
 - **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
 - **Limit:** HTTP tests exercise the shared authentication registration and policies in TestServer. They do not connect to SQL Server or exercise business endpoints, which are not implemented yet. Development-only token/probe endpoints are documented in `backend/README.md` for manual API testing.
+
+## 2026-12-06 — T04 API errors, correlation, and idempotency
+
+- **Restore:** From `backend/`, `dotnet restore ClaimsModule.sln` — succeeded after adding EF Core SQLite for transaction-focused tests.
+- **Tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-restore` — passed, 51 passed, 0 failed, 0 skipped.
+- **Coverage:** TestServer verifies 400 malformed/empty JSON and invalid Idempotency-Key responses, 422 field-keyed errors, opaque 500 errors, supplied/generated correlation identifiers, request fingerprint middleware and preserved request bodies. SQLite tests verify correlation propagation to audit rows, organisation-scoped keys, repeated command-result replay without repeating claim/audit writes, 409 payload conflicts, and rollback of business and idempotency data on handler failure.
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Migration:** Added and applied `AddIdempotencyRecords` to the configured local SQL Server database. `migrations has-pending-model-changes` reported none; migration list showed all three migrations applied. The idempotency table has a unique organisation/scope/key index.
+- **Runtime smoke:** Started the Development API using `dotnet run --no-build --project src/ClaimsModule.API --launch-profile http --urls http://127.0.0.1:5299`. Mock token issuance and `/api/testing/identity` returned the handler identity/organisation; an unauthenticated identity request returned HTTP 401. The temporary token was not recorded.
+- **Limit:** Idempotency database transaction behavior is covered with SQLite; SQL Server migration application was observed locally, but SQL Server concurrent duplicate-request behavior is not yet exercised. There are not yet production write endpoints; later MediatR write handlers must use the scoped context and the transaction contract in `ARCHITECTURE.md`.
