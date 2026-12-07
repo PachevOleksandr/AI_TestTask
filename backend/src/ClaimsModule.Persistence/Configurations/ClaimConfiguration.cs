@@ -63,11 +63,6 @@ public sealed class LossEventConfiguration : SoftDeletableEntityConfiguration<Lo
         builder.Property(entity => entity.EstimatedLossAmount).HasPrecision(19, 4);
         builder.HasIndex(entity => new { entity.OrganisationId, entity.LossDate });
         builder.HasIndex(entity => new { entity.OrganisationId, entity.CauseOfLossCode });
-        builder.HasOne<CauseOfLossCode>()
-            .WithMany()
-            .HasForeignKey(entity => new { entity.OrganisationId, entity.CauseOfLossCode })
-            .HasPrincipalKey(causeOfLossCode => new { causeOfLossCode.OrganisationId, causeOfLossCode.Code })
-            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 

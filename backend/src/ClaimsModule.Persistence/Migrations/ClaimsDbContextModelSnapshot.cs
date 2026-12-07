@@ -74,6 +74,8 @@ namespace ClaimsModule.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("OrganisationId", "Code");
+
                     b.ToTable("CauseOfLossCodes", (string)null);
 
                     b.HasData(
@@ -1476,13 +1478,6 @@ namespace ClaimsModule.Persistence.Migrations
                     b.HasOne("ClaimsModule.Domain.Claims.Claim", "Claim")
                         .WithOne("LossEvent")
                         .HasForeignKey("ClaimsModule.Domain.Claims.LossEvent", "ClaimId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("ClaimsModule.Domain.Claims.CauseOfLossCode", null)
-                        .WithMany()
-                        .HasForeignKey("OrganisationId", "CauseOfLossCode")
-                        .HasPrincipalKey("OrganisationId", "Code")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

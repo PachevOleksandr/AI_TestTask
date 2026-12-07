@@ -45,6 +45,7 @@ if (string.IsNullOrWhiteSpace(signingKey))
 }
 builder.Services.AddClaimsModuleAuthentication(signingKey);
 builder.Services.AddControllers();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<ApiBehaviorOptions>(options =>
     options.InvalidModelStateResponseFactory = ApiProblemDetailsFactory.CreateModelStateResponse);
 builder.Services.AddEndpointsApiExplorer();

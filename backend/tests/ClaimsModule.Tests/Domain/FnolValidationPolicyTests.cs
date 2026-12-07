@@ -61,6 +61,15 @@ public sealed class FnolValidationPolicyTests
         Assert.DoesNotContain(issues, issue => issue.Code == FnolIssueCodes.LossDescriptionTooShort);
     }
 
+    [Fact]
+    public void Missing_claimant_is_a_critical_fnol_issue()
+    {
+        var issues = FnolValidationPolicy.Validate(ValidRequest() with { HasClaimant = false });
+
+        Assert.Contains(issues, issue =>
+            issue.Code == FnolIssueCodes.ClaimantMissing && issue.Severity == ValidationSeverities.Critical);
+    }
+
     private static FnolValidationRequest ValidRequest() => new()
     {
         LossDate = new DateOnly(2026, 3, 1),
@@ -70,6 +79,7 @@ public sealed class FnolValidationPolicyTests
         HasPolicy = true,
         PolicyEffectiveDate = new DateOnly(2026, 1, 1),
         PolicyExpirationDate = new DateOnly(2026, 12, 31),
-        RiskObjectCount = 1
+        RiskObjectCount = 1,
+        HasClaimant = true
     };
 }

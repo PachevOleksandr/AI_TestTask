@@ -13,9 +13,9 @@
 
 ### Implementation status
 
-Backend foundation and T01–T04 work are implemented. Full claims workflow handlers, Hangfire jobs, and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current migrations have been applied and the API database readiness endpoint returned Healthy. See `TEST-RESULTS.md` for observed build/package/migration checks.
+Backend foundation and T01–T05 work are implemented. Claim creation and policy/reference lookup are available through the API. Full claim query/lifecycle/reserve handlers, Hangfire jobs, document handling, and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
 
-The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and a follow-up EF migration has been generated and applied to the configured local database. T02 domain rule coverage, T03 mock JWT authentication/authorization, and T04 error/correlation/idempotency contracts are complete. Workflow handlers remain pending.
+The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and EF migrations have been applied to the configured local database. T02 domain rule coverage, T03 mock JWT authentication/authorization, T04 error/correlation/idempotency contracts, and T05 FNOL/reference endpoints are complete. T05 removed the cause-code FK so invalid codes can be retained as Critical issues on Draft claims.
 
 ### Pending implementation choices
 
@@ -35,4 +35,4 @@ The backend now lives under `backend/`. T01 persistence work is complete: curren
 
 ### Next implementation work
 
-Continue with assessment workflow handlers and jobs using the architecture and traceability docs above. Resolve any newly discovered ambiguity before implementing behavior affecting architecture, financial controls, security, or workflow.
+Continue with T06 claim list/detail and validation acknowledgement, then lifecycle and reserve workflows, jobs, documents, and UI using the architecture and traceability docs above. T09–T10 must dispatch approved initial reserves whose posting projections are currently persisted as Pending.

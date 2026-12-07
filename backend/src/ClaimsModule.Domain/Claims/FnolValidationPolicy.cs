@@ -14,6 +14,7 @@ public static class FnolIssueCodes
     public const string PolicyPeriodMismatch = "POLICY_PERIOD_MISMATCH";
     public const string PolicyUnknown = "POLICY_UNKNOWN";
     public const string RiskObjectMissing = "RISK_OBJECT_MISSING";
+    public const string ClaimantMissing = "CLAIMANT_MISSING";
 }
 
 public sealed record FnolValidationIssue(string Code, string Severity, string Message);
@@ -28,6 +29,7 @@ public sealed record FnolValidationRequest
     public DateOnly? PolicyEffectiveDate { get; init; }
     public DateOnly? PolicyExpirationDate { get; init; }
     public int RiskObjectCount { get; init; }
+    public bool HasClaimant { get; init; }
 }
 
 public static class FnolValidationPolicy
@@ -92,6 +94,14 @@ public static class FnolValidationPolicy
                 FnolIssueCodes.RiskObjectMissing,
                 ValidationSeverities.Warning,
                 "No risk objects were supplied."));
+        }
+
+        if (!request.HasClaimant)
+        {
+            issues.Add(new FnolValidationIssue(
+                FnolIssueCodes.ClaimantMissing,
+                ValidationSeverities.Critical,
+                "At least one Claimant is required before opening the claim."));
         }
 
         return issues;

@@ -56,10 +56,11 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T05 — Implement FNOL creation and policy/reference lookup vertical slice
 
-**Status:** TODO  
+**Status:** DONE — 2026-12-07
 **Scope:** Implement `POST /api/claims`, transactional claim-number allocation, policy/cause lookup, FNOL validation issue recording, parties/risk objects, optional initial reserve handling, audit events, and the read-only reference/search endpoints.
 
 **Acceptance:** One submission atomically creates claim and supplied children with the generated claim number; sequence is organisation/year scoped, transactional, unique, and never reused after soft deletion; required warnings/issues and policy lookup rules are returned and retained; optional reserve is subject to policy-link rules.
+**Completion note:** Added transactional FNOL creation with organisation/year claim-number allocation, parties/risk objects, persisted Critical/Warning issues, audit events, optional reserve validation/persistence, and policy/cause reference endpoints. Unknown cause codes are retained on Draft claims; the LossEvent cause-code FK was removed by migration `AllowUnknownFnolCauseCode`. Approved initial reserves persist a pending posting projection for later GL dispatch work in T09–T10. Build and 56 backend tests passed; the migration was applied to the configured local SQL Server.
 **Traceability:** FR-02, FR-04–07, FNOL-01–10, API-02/API-10, AUD-03, DEC-01/02; AT-01–03, AT-06, AT-11, AT-14.
 **Dependencies:** T01–T04.
 

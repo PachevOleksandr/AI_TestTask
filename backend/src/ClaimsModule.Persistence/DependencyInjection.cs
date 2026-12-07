@@ -13,6 +13,9 @@ public static class DependencyInjection
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         services.AddScoped<IIdempotencyStore, EfIdempotencyStore>();
+        services.AddScoped<IReferenceDataReader, EfReferenceDataReader>();
+        services.AddScoped<IAuditLogService, EfAuditLogService>();
+        services.AddScoped<IClaimCreationStore, EfClaimCreationStore>();
         services.AddDbContext<ClaimsDbContext>(options =>
             options.UseSqlServer(connectionString, sqlServerOptions =>
                 sqlServerOptions.EnableRetryOnFailure()));
