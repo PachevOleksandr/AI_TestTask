@@ -99,12 +99,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T09 — Decide and implement reliable reserve approval to Hangfire enqueue
 
-**Status:** TODO  
+**Status:** DONE
 **Scope:** Choose direct enqueue or the recommended transactional outbox, record the choice in `DECISIONS.md`, then implement approval enqueue with reserve ID, claim ID, and required idempotency key.
 
 **Acceptance:** Approval cannot silently lose its required GL work; retries/re-dispatch are safe and deduplicated; approved reserve history remains immutable; any outbox choice and tradeoff are documented.
 **Traceability:** RES-03, JOB-01, ARCHITECTURE Hangfire enqueue reliability, DECISIONS recommendation; AT-07, AT-12.
 **Dependencies:** T01, T08.
+
+**Completion note:** Accepted DEC-11 and added the transactional `ReservePostingOutbox` for manually approved reserves and auto-approved initial reserves. A hosted dispatcher retries enqueue failures with capped exponential backoff and records Hangfire job IDs; jobs carry stable reserve ID, approved history-event ID, claim ID, and `Reserve:{ReserveId}:Change:{ChangeSequence}`. Hangfire Server execution remains for T10 so queued jobs cannot run before the posting handler exists.
 
 ### T10 — Implement GL posting outcomes and SLA monitoring jobs
 

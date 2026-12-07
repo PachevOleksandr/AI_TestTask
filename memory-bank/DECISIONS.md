@@ -194,3 +194,25 @@ Add a stable `ReserveTransactionId` to every immutable `ReserveHistory` event. A
 - `ReserveTransactionId` is the reserve identifier used by approval/retraction APIs and the GL idempotency key.
 - Reserve component balances remain stable while GL posting is pending or fails; posting status is reported separately.
 - Existing reserve rows require a migration that assigns a transaction ID to each existing transaction row.
+
+## DEC-11: Use a transactional outbox for reserve posting enqueue
+
+**Status:** Accepted | **Date:** 2026-12-07
+**Source:** JOB-01, RES-03, ARCHITECTURE Hangfire enqueue reliability; implementation choice in T09.
+
+### Context
+
+Reserve approval must create durable GL work, while approval and Hangfire storage cannot be assumed to share one atomic transaction. Direct enqueue after commit can lose work if the process stops between those operations.
+
+### Decision
+
+Insert one `ReservePostingOutbox` item with the approved `ReserveHistory` event and `ReservePostingProjection` in the same SQL transaction. A hosted dispatcher polls the outbox, enqueues `ReservePostingJob` into Hangfire's SQL-backed `reserve-posting` queue, and records the Hangfire job ID. Failed dispatches keep the intent pending and retry with capped exponential backoff. The outbox has a unique `(OrganisationId, IdempotencyKey)` index, where the key is `Reserve:{ReserveId}:Change:{ChangeSequence}`.
+
+Dispatch is at least once: a process crash after Hangfire accepts a job but before the outbox is marked dispatched can enqueue a duplicate on retry. T10's posting handler must use the same idempotency key to deduplicate posting and audit effects. Hangfire Server execution is enabled with the T10 handler so this task can persist queued jobs without running an incomplete GL implementation.
+
+### Consequences
+
+- Committed approval and its durable job intent cannot diverge.
+- Hangfire enqueue failures are retried; exception text is not stored in the outbox, only the exception type.
+- Duplicate Hangfire job delivery is possible in the narrow enqueue/mark crash window and must remain harmless through T10 idempotency.
+- Hangfire's SQL schema is prepared by Hangfire storage on startup; reserve outbox schema is managed by EF migrations.

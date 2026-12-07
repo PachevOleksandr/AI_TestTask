@@ -4,6 +4,7 @@ using ClaimsModule.API.Errors;
 using ClaimsModule.Application;
 using ClaimsModule.Persistence;
 using ClaimsModule.Persistence.Configurations;
+using ClaimsModule.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -53,6 +54,7 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddApplication(builder.Configuration["AutoMapper:LicenseKey"]);
 builder.Services.AddPersistence(connectionString);
+builder.Services.AddReservePostingHangfire(connectionString);
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<ClaimsDbContext>(name: "sql-server", failureStatus: HealthStatus.Unhealthy);
 

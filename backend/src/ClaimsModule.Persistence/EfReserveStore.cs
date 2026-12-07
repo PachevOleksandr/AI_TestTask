@@ -468,14 +468,27 @@ public sealed class EfReserveStore(
         CreatedAt = now
     };
 
-    private void AddPostingProjection(ReserveHistory eventRecord) => dbContext.ReservePostingProjections.Add(
-        new ReservePostingProjection
+    private void AddPostingProjection(ReserveHistory eventRecord)
+    {
+        dbContext.ReservePostingProjections.Add(new ReservePostingProjection
         {
             Id = Guid.NewGuid(),
             ReserveHistoryId = eventRecord.Id,
             PostingStatus = "Pending",
             PostedAmount = eventRecord.Amount
         });
+        dbContext.ReservePostingOutboxItems.Add(CreateOutboxItem(eventRecord));
+    }
+
+    internal static ReservePostingOutboxItem CreateOutboxItem(ReserveHistory eventRecord) => new()
+    {
+        Id = Guid.NewGuid(),
+        ReserveHistoryId = eventRecord.Id,
+        ReserveTransactionId = eventRecord.ReserveTransactionId,
+        ClaimId = eventRecord.ClaimId,
+        ChangeSequence = eventRecord.ChangeSequence,
+        IdempotencyKey = eventRecord.IdempotencyKey
+    };
 
     private static void EnsureCanSubmit(string requiredRole, string actorRole)
     {

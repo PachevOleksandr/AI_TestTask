@@ -70,7 +70,7 @@ Validation that persists issue/acknowledgement state is a command. A read-only v
 
 ### Hangfire enqueue reliability
 
-The assessment requires an immediate Hangfire job after approval but does not require an outbox. Recommended design: persist a GL job intent in the same SQL transaction as approval, then have a dispatcher enqueue the Hangfire job and mark the intent dispatched. This avoids committed approval with a lost enqueue if Hangfire is unavailable. It adds a small outbox/dispatcher path; direct enqueue after commit is simpler but leaves a reliability gap. Keep this choice explicit during implementation planning.
+DEC-11 adopts a transactional `ReservePostingOutbox` item with each approved posting projection. A hosted dispatcher enqueues the item to Hangfire's `reserve-posting` queue, stores the job ID, and retries transient failures. Dispatch is at least once; `Reserve:{ReserveId}:Change:{ChangeSequence}` must deduplicate posting effects and audit in the T10 job handler. See DEC-11 for the crash window and retry details.
 
 ## EF Core mapping and persistence
 

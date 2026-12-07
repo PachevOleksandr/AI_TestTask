@@ -37,6 +37,11 @@ public sealed class ReserveStoreTests
         Assert.Equal("Approved", entry.Status);
         Assert.Equal(10_000m, result.CurrentBalance);
         Assert.Single(await fixture.Context.ReservePostingProjections.ToListAsync(TestContext.Current.CancellationToken));
+        var outbox = Assert.Single(await fixture.Context.ReservePostingOutboxItems.ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(entry.Id, outbox.ReserveHistoryId);
+        Assert.Equal(entry.ReserveTransactionId, outbox.ReserveTransactionId);
+        Assert.Equal(fixture.ClaimId, outbox.ClaimId);
+        Assert.Equal(entry.IdempotencyKey, outbox.IdempotencyKey);
         Assert.Equal(2, await fixture.Context.ClaimAuditLogs.CountAsync(TestContext.Current.CancellationToken));
     }
 
@@ -97,6 +102,7 @@ public sealed class ReserveStoreTests
         Assert.Equal("PendingApproval", pending.Status);
         Assert.Equal(0m, pending.CurrentBalance);
         Assert.Empty(await fixture.Context.ReservePostingProjections.ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await fixture.Context.ReservePostingOutboxItems.ToListAsync(TestContext.Current.CancellationToken));
 
         var approved = await fixture.Store.ApproveAsync(
             fixture.ClaimId, pending.ReserveId, approverId, "manager", DateTimeOffset.UtcNow,
@@ -111,6 +117,9 @@ public sealed class ReserveStoreTests
         Assert.Equal("PendingApproval", events[0].Status);
         Assert.Equal("Approved", events[1].Status);
         Assert.Single(await fixture.Context.ReservePostingProjections.ToListAsync(TestContext.Current.CancellationToken));
+        var outbox = Assert.Single(await fixture.Context.ReservePostingOutboxItems.ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(events[1].Id, outbox.ReserveHistoryId);
+        Assert.Equal(events[1].IdempotencyKey, outbox.IdempotencyKey);
     }
 
     [Fact]

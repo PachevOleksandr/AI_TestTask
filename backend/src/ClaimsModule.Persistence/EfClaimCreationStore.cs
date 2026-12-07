@@ -53,6 +53,7 @@ public sealed class EfClaimCreationStore(
                 PostingStatus = "Pending",
                 PostedAmount = history.Amount
             });
+            dbContext.ReservePostingOutboxItems.Add(EfReserveStore.CreateOutboxItem(history));
         }
 
         foreach (var auditEvent in auditEvents)

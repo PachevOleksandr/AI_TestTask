@@ -23,6 +23,7 @@ public sealed class ClaimsDbContext(
     public DbSet<ClaimReserveComponent> ClaimReserveComponents => Set<ClaimReserveComponent>();
     public DbSet<ReserveHistory> ReserveHistoryEntries => Set<ReserveHistory>();
     public DbSet<ReservePostingProjection> ReservePostingProjections => Set<ReservePostingProjection>();
+    public DbSet<ReservePostingOutboxItem> ReservePostingOutboxItems => Set<ReservePostingOutboxItem>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
     public DbSet<ClaimAuditLog> ClaimAuditLogs => Set<ClaimAuditLog>();
     public DbSet<CauseOfLossCode> CauseOfLossCodes => Set<CauseOfLossCode>();
@@ -66,6 +67,8 @@ public sealed class ClaimsDbContext(
         modelBuilder.Entity<ClaimAuditLog>().HasQueryFilter(entity =>
             entity.OrganisationId == CurrentOrganisationId);
         modelBuilder.Entity<ReservePostingProjection>().HasQueryFilter(entity =>
+            entity.OrganisationId == CurrentOrganisationId);
+        modelBuilder.Entity<ReservePostingOutboxItem>().HasQueryFilter(entity =>
             entity.OrganisationId == CurrentOrganisationId);
         modelBuilder.Entity<IdempotencyRecord>().HasQueryFilter(entity =>
             entity.OrganisationId == CurrentOrganisationId);

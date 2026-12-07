@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<IClaimPartyStore, EfClaimPartyStore>();
         services.AddScoped<IClaimLifecycleStore, EfClaimLifecycleStore>();
         services.AddScoped<IReserveStore, EfReserveStore>();
+        services.AddScoped<IReservePostingOutboxStore, EfReservePostingOutboxStore>();
         services.AddDbContext<ClaimsDbContext>(options =>
             options.UseSqlServer(connectionString, sqlServerOptions =>
                 sqlServerOptions.EnableRetryOnFailure()));

@@ -25,6 +25,7 @@ Logical target design based on the assessment and architect review. The EF model
 | ClaimReserveComponent | Component/balance projection for claim | Claim FK; component type, current approved balance, concurrency token; recomputable from history |
 | ReserveHistory | Immutable reserve transaction and decision events | Stable transaction ID plus claim/component FKs; signed amount, change sequence, reason, actor, timestamps, approval data, idempotency key |
 | ReservePostingProjection | Current GL posting state for reserve history | Unique ReserveHistory FK; status/job ID/journal accounts and amount/failure details; mutable projection, never updates ReserveHistory |
+| ReservePostingOutbox | Durable Hangfire enqueue intent for an approved history event | Unique organisation/idempotency key; reserve history, transaction, claim and sequence IDs; retry state and dispatched Hangfire job ID |
 | ClaimDocument | Metadata only; blob bytes remain external | Claim FK; safe file name, storage provider/key, MIME, size, uploader, timestamp |
 | ClaimAuditLog | Append-only business event ledger | Claim FK; event, old/new data, actor, UTC timestamp, correlation ID, related entity; no update/delete path |
 | CauseOfLossCode | Seeded active reference | Unique code; active flag and category |
@@ -55,7 +56,7 @@ Avoid adding indexes before observing actual EF query plans where the filter com
 - A reserve approval that changes aggregate exposure must serialize/recompute the current approved total before commit; a read-then-write without concurrency protection is unsafe.
 - Reserve History inserts are append-only. Every submission/decision adds an event with the same `ReserveTransactionId`; current balance projection updates atomically with the new event.
 - Do not update ReserveHistory.PostingStatus or PostingJobId from Hangfire. Derive current posting status from `ReservePostingProjection`; it is a separate mutable projection so the reserve ledger remains immutable. The schema is included in the backend EF model and migration.
-- Hangfire enqueue intent should be committed with approval and dispatched from an outbox if that reliability option is adopted.
+- Hangfire enqueue intent is committed with approval and dispatched from the transactional outbox (DEC-11); duplicate delivery is handled by the job idempotency key.
 
 ## EF Core mapping guidance
 

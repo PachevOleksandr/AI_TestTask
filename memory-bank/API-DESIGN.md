@@ -88,7 +88,7 @@ Use one API exception handler to map application exceptions/results to Problem D
 
 - `POST /api/claims` is one transaction for counter, claim/child rows, initial reserve, validation issues, and audit records.
 - Every command that changes business state writes its required audit event through `IAuditLogService` in the same SQL transaction as the state change.
-- Reserve approval records durable Hangfire intent transactionally if the outbox recommendation in `ARCHITECTURE.md` is adopted.
+- Reserve approval and auto-approved initial reserves record durable Hangfire intent transactionally in `ReservePostingOutbox` (DEC-11).
 - Document bytes are stored externally. A successful upload is followed by metadata/audit persistence; compensate or schedule cleanup if SQL persistence fails.
 
 ## Related documents

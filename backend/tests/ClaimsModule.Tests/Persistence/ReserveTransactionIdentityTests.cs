@@ -23,6 +23,19 @@ public sealed class ReserveTransactionIdentityTests
             .SequenceEqual(["OrganisationId", "ReserveTransactionId", "ChangeSequence"]));
     }
 
+    [Fact]
+    public void Reserve_posting_outbox_deduplicates_intent_by_tenant_and_idempotency_key()
+    {
+        var options = new DbContextOptionsBuilder<ClaimsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        using var context = new ClaimsDbContext(options, new TestOrganisationContext());
+        var entity = context.Model.FindEntityType(typeof(ReservePostingOutboxItem))!;
+
+        Assert.Contains(entity.GetIndexes(), index => index.IsUnique && index.Properties.Select(value => value.Name)
+            .SequenceEqual(["OrganisationId", "IdempotencyKey"]));
+        Assert.Contains(entity.GetForeignKeys(), foreignKey => foreignKey.Properties.Select(value => value.Name)
+            .SequenceEqual(["ReserveHistoryId"]));
+    }
+
     private sealed class TestOrganisationContext : IOrganisationContext
     {
         public Guid OrganisationId => Guid.NewGuid();

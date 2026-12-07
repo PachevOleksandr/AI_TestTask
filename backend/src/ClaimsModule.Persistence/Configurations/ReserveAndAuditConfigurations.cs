@@ -99,3 +99,24 @@ public sealed class ReservePostingProjectionConfiguration : AuditableEntityConfi
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class ReservePostingOutboxItemConfiguration : AuditableEntityConfiguration<ReservePostingOutboxItem>
+{
+    public override void Configure(EntityTypeBuilder<ReservePostingOutboxItem> builder)
+    {
+        base.Configure(builder);
+        builder.ToTable("ReservePostingOutbox");
+        builder.Property(entity => entity.IdempotencyKey).HasMaxLength(255).IsRequired();
+        builder.Property(entity => entity.HangfireJobId).HasMaxLength(100);
+        builder.Property(entity => entity.LastError).HasMaxLength(255);
+        builder.Property(entity => entity.LastAttemptAt).HasColumnType("datetimeoffset(7)");
+        builder.Property(entity => entity.NextAttemptAt).HasColumnType("datetimeoffset(7)");
+        builder.Property(entity => entity.DispatchedAt).HasColumnType("datetimeoffset(7)");
+        builder.HasIndex(entity => new { entity.OrganisationId, entity.IdempotencyKey }).IsUnique();
+        builder.HasIndex(entity => new { entity.DispatchedAt, entity.NextAttemptAt, entity.CreatedAt });
+        builder.HasOne<ReserveHistory>()
+            .WithMany()
+            .HasForeignKey(entity => entity.ReserveHistoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

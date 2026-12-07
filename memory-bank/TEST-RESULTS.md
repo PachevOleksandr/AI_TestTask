@@ -114,4 +114,14 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Migration:** `dotnet ef database update --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — applied `20261207155126_AddReserveTransactionIdentity` to the configured local SQL Server database.
 - **Coverage:** Tests exercise transaction-level reserve authority, recovery sign/component constraints, approval thresholds, self-approval prevention, policy-link gate, rejection/retraction history, manager override, aggregate warnings, latest-event status/balance derivation, EF identity/index mapping, and API validation warning extensions.
 - **Accepted interpretation:** DEC-10 models each submission/decision as an immutable event with a stable transaction ID; approved reserves count in balances before GL posting completes.
-- **Limit:** SQL Server local migration was applied. Reserve workflows use transactional persistence and concurrency checks, but concurrent SQL Server command behavior remains part of T15 integration verification. GL dispatch/posting remains T09–T10.
+- **Limit:** SQL Server local migration was applied. Reserve workflows use transactional persistence and concurrency checks, but concurrent SQL Server command behavior remains part of T15 integration verification. GL posting remains T10.
+
+## 2026-12-07 — T09 reliable reserve enqueue
+
+- **Full tests:** From `backend/`, `dotnet test ClaimsModule.sln` — passed, 113 passed, 0 failed, 0 skipped.
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln` — succeeded, 0 warnings, 0 errors.
+- **Model consistency:** `dotnet ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — no pending model changes.
+- **Migration:** `dotnet ef database update --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — applied `20261207161304_AddReservePostingOutbox` to the configured local SQL Server.
+- **Coverage:** Tests verify an outbox intent accompanies auto-approved and manually approved reserve projections, pending approvals have no GL intent, dispatch passes reserve-history ID/claim ID/stable key to Hangfire, and enqueue failures are retried with a later attempt time.
+- **Design:** DEC-11 adopts SQL transactional outbox + Hangfire SQL storage. Hangfire 1.8.25 is configured with auto-prepared `Hangfire` schema. The outbox dispatcher enqueues durable jobs; Hangfire Server processing is deferred to T10 with the posting handler.
+- **Limit:** Dispatch uses at-least-once delivery; a crash after Hangfire accepts a job and before the outbox mark can create a duplicate job. T10 must make posting and audit effects idempotent by the supplied key. Multi-instance SQL Server concurrency remains for T15.

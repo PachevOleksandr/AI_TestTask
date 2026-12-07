@@ -1034,6 +1034,77 @@ namespace ClaimsModule.Persistence.Migrations
                     b.ToTable("ReserveHistory", (string)null);
                 });
 
+            modelBuilder.Entity("ClaimsModule.Domain.Claims.ReservePostingOutboxItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<int>("ChangeSequence")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<int>("DispatchAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("DispatchedAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<string>("HangfireJobId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ReserveHistoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ReserveTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<Guid?>("UserCreated")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UserModified")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReserveHistoryId");
+
+                    b.HasIndex("OrganisationId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("DispatchedAt", "NextAttemptAt", "CreatedAt");
+
+                    b.ToTable("ReservePostingOutbox", (string)null);
+                });
+
             modelBuilder.Entity("ClaimsModule.Domain.Claims.ReservePostingProjection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1507,6 +1578,15 @@ namespace ClaimsModule.Persistence.Migrations
                     b.Navigation("Claim");
 
                     b.Navigation("ReserveComponent");
+                });
+
+            modelBuilder.Entity("ClaimsModule.Domain.Claims.ReservePostingOutboxItem", b =>
+                {
+                    b.HasOne("ClaimsModule.Domain.Claims.ReserveHistory", null)
+                        .WithMany()
+                        .HasForeignKey("ReserveHistoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ClaimsModule.Domain.Claims.ReservePostingProjection", b =>
