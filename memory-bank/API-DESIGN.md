@@ -2,14 +2,15 @@
 
 ## Status and conventions
 
-Target REST/JSON API based on the assessment and architect review. The API project now has a host, middleware, Swagger, health checks, and global error handling; claim workflow endpoints and handlers remain future implementation. Route details should remain aligned with `REQUIREMENTS.md`; business rules are in `BUSINESS-RULES.md`.
+Target REST/JSON API based on the assessment and architect review. The API project has a host, middleware, Swagger, health checks, and global error handling. FNOL, claim list/detail, audit query, and validation warning acknowledgement endpoints are implemented; lifecycle and financial workflows remain future implementation. Route details should remain aligned with `REQUIREMENTS.md`; business rules are in `BUSINESS-RULES.md`.
 
 - Prefix: `/api`.
 - Authentication: signed JWT Bearer token; derive user and organisation from validated claims. API endpoints require authentication by default, with health checks explicitly anonymous.
 - Commands and queries dispatch through MediatR. Controllers perform HTTP binding, response/status mapping, and file multipart handling only.
 - Use explicit request/response DTOs. Do not bind EF entities directly.
 - State-changing requests may supply `Idempotency-Key` (1–255 characters). For keyed MediatR writes, the response DTO, business changes, audit entries, and idempotency record commit in one SQL transaction. Repeating the same key with the same request target and exact request body replays the saved command result; reusing it for different input returns 409. Records are organisation-scoped and currently have no expiry.
-- Paginated endpoints should use consistent page/pageSize and return items plus total count. Audit/history are ordered newest first.
+- Paginated endpoints use `page` (default 1) and `pageSize` (default 20, maximum 100), returning items plus total count. Audit/history are ordered newest first.
+- Claim detail includes the 10 most recent audit events. Claim-list `clientName` and `policyNumber` come from the linked policy; they are null when no policy is linked. `totalReserves` is the sum of current component balances.
 
 ## Endpoint-to-use-case map
 
@@ -18,10 +19,11 @@ Target REST/JSON API based on the assessment and architect review. The API proje
 | `POST /api/claims` | Create FNOL and children transactionally; return 201 and claim number | `CreateClaimCommand` |
 | `GET /api/claims` | Filtered/paginated claim summaries | `ListClaimsQuery` |
 | `GET /api/claims/{id}` | Claim detail with parties, risk objects, reserve summary, documents, and recent audit | `GetClaimDetailQuery` |
+| `GET /api/claims/{id}/audit` | Paginated reverse-chronological audit events | `GetClaimAuditQuery` |
+| `PUT /api/claims/{id}/validation-issues/{issueId}/acknowledgement` | Acknowledge a warning, retaining the issue and recording actor/time | `AcknowledgeValidationWarningCommand` |
 | `PUT /api/claims/{id}/status` | Validate and apply allowed status transition | `TransitionClaimStatusCommand` |
 | Claim party endpoints under `/api/claims/{id}/parties` | Add or soft-remove party; removal of final claimant is rejected | `AddClaimPartyCommand`, `RemoveClaimPartyCommand` |
 | Reserve endpoints under `/api/claims/{id}/reserves` | Create, list summary/history, approve, reject, retract | `CreateReserveCommand`, `ListReservesQuery`, `GetReserveHistoryQuery`, `ApproveReserveCommand`, `RejectReserveCommand`, `RetractReserveCommand` |
-| `GET /api/claims/{id}/audit` | Paginated reverse-chronological audit events | `GetClaimAuditQuery` |
 | `POST /api/claims/{id}/documents` | Multipart upload and metadata creation | `UploadClaimDocumentCommand` |
 | `GET /api/claims/{id}/documents` | List claim documents and download URLs | `ListClaimDocumentsQuery` |
 | `GET /api/policies/search` | Search seeded policies by policy number/client name | `SearchPoliciesQuery` |

@@ -10,6 +10,24 @@ namespace ClaimsModule.API.Controllers;
 [Route("api/claims")]
 public sealed class ClaimsController(ISender sender) : ControllerBase
 {
+    [HttpGet]
+    public async Task<IActionResult> List(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? status = null,
+        [FromQuery] DateOnly? dateFrom = null,
+        [FromQuery] DateOnly? dateTo = null,
+        [FromQuery] Guid? assignedHandlerId = null,
+        [FromQuery] string? causeOfLossCode = null,
+        [FromQuery] Guid? policyId = null,
+        [FromQuery] string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new ListClaimsQuery(
+            page, pageSize, status, dateFrom, dateTo, assignedHandlerId, causeOfLossCode, policyId, search), cancellationToken);
+        return Ok(result);
+    }
+
     [HttpPost]
     [ProducesResponseType<CreateClaimResult>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
@@ -33,6 +51,31 @@ public sealed class ClaimsController(ISender sender) : ControllerBase
                 request.InitialReserve.Reason)), cancellationToken);
 
         return Created($"/api/claims/{result.Id}", result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetClaimDetailQuery(id), cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("{id:guid}/audit")]
+    public async Task<IActionResult> GetAudit(
+        Guid id,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetClaimAuditQuery(id, page, pageSize), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPut("{id:guid}/validation-issues/{issueId:guid}/acknowledgement")]
+    public async Task<IActionResult> AcknowledgeWarning(Guid id, Guid issueId, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new AcknowledgeValidationWarningCommand(id, issueId), cancellationToken);
+        return Ok(result);
     }
 }
 

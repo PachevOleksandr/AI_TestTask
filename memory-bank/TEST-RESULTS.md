@@ -88,3 +88,12 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Coverage:** Handler tests verify invalid cause retention as a Critical issue on a Draft, initial reserve policy-link enforcement and auto-approval, claimant validation, tenant-scoped reference reads, and policy coverage lookup. A persistence-model test verifies that unknown cause codes no longer violate an EF relationship.
 - **Model consistency:** `dotnet ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — no pending model changes. `git diff --check` reported no whitespace errors.
 - **Limit:** SQL Server claim-number allocation and rollback/no-gap behavior were not exercised through concurrent API integration tests; that remains acceptance coverage for T15. Auto-approved initial reserves save a Pending posting projection; T09–T10 must dispatch and process it.
+
+## 2026-12-07 — T06 claim reads and validation warning acknowledgement
+
+- **Focused tests:** From `backend/`, `dotnet test tests/ClaimsModule.Tests/ClaimsModule.Tests.csproj --filter "FullyQualifiedName~ClaimReadStoreTests|FullyQualifiedName~AcknowledgeValidationWarningHandlerTests"` — passed, 7 tests.
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Full tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-build` — passed, 64 passed, 0 failed, 0 skipped.
+- **Model consistency:** `dotnet ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — no pending model changes; T06 required no schema migration.
+- **Coverage:** Tests exercise list filtering/pagination and summary projection, detail collections and reserve balances, reverse-chronological tenant-scoped audit paging, warning acknowledgement actor/time persistence and audit creation, duplicate acknowledgement idempotence, and rejection of Critical issue acknowledgement.
+- **Limit:** The opening warning gate is already represented by `ClaimOpeningPolicy`; the T07 status-transition handler still needs to load issue facts and apply it when implementing Draft-to-Open.
