@@ -102,12 +102,15 @@ public sealed class EfClaimReadStore(ClaimsDbContext dbContext) : IClaimReadStor
             .Select(ToAuditDto())
             .ToListAsync(cancellationToken);
 
+        var currentReserveEvents = ReserveTransactionLedger.GetLatestEvents(
+            claim.ReserveComponents.SelectMany(component => component.History));
         var reserves = claim.ReserveComponents
             .OrderBy(component => component.ComponentType)
             .Select(component => new ClaimReserveSummaryDto(
                 component.ComponentType,
                 component.CurrentAmount,
-                component.History.Where(history => history.Status == "PendingApproval").Sum(history => history.Amount)))
+                ReserveTransactionLedger.GetPendingAmount(currentReserveEvents
+                    .Where(history => history.ReserveComponentId == component.Id))))
             .ToArray();
 
         return new ClaimDetailDto(

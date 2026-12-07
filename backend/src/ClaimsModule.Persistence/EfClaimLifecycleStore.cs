@@ -67,10 +67,10 @@ public sealed class EfClaimLifecycleStore(
             value.Severity == "Warning" && value.AcknowledgedAt == null, cancellationToken);
         var reserveHistory = await dbContext.ReserveHistoryEntries.AsNoTracking()
             .Where(value => value.ClaimId == claim.Id)
-            .Select(value => new { value.ReserveComponentId, value.ChangeSequence, value.Status })
+            .Select(value => new { value.ReserveTransactionId, value.ChangeSequence, value.Status })
             .ToListAsync(cancellationToken);
         var currentReserveStatuses = reserveHistory
-            .GroupBy(value => value.ReserveComponentId)
+            .GroupBy(value => value.ReserveTransactionId)
             .Select(group => group.MaxBy(value => value.ChangeSequence)!.Status)
             .ToArray();
         var hasApprovedReserve = currentReserveStatuses.Contains("Approved", StringComparer.OrdinalIgnoreCase);

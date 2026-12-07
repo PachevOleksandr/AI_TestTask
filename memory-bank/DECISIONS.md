@@ -174,3 +174,23 @@ Persist a generic `IdempotencyRecord` in SQL Server, uniquely scoped by organisa
 - Keyed handlers use the scoped `ClaimsDbContext`; the idempotency store owns the transaction unless an outer transaction already exists.
 - Request bodies are hashed rather than stored. Saved command results remain in the database, so write responses should contain only fields needed for replay; no cleanup/expiry policy is implemented yet.
 - Raw request body and content type are hashed, so syntactically different bodies are treated as different input even when they deserialize to equivalent values.
+
+## DEC-10: Model reserve decisions as immutable transaction events
+
+**Status:** Accepted | **Date:** 2026-12-07
+**Source:** RES-03/04/06, DEC-07; owner clarification during T08.
+
+### Context
+
+Reserve submission, approval, rejection, and retraction each change the current state of a reserve transaction. `ReserveHistory` must remain append-only, and the original model had no stable link between status events for one transaction. Reserve balances also need to include approved amounts before their GL posting finishes.
+
+### Decision
+
+Add a stable `ReserveTransactionId` to every immutable `ReserveHistory` event. A transaction's current state is its latest event by component change sequence. Submission and each decision append a new event; no history row is updated or deleted. Derive component balances by summing the amounts of each transaction whose latest event is `Approved`, regardless of GL posting status. GL outcomes remain in `ReservePostingProjection`.
+
+### Consequences
+
+- Reserve status history can represent pending, approved, rejected, and cancelled decisions while preserving every event.
+- `ReserveTransactionId` is the reserve identifier used by approval/retraction APIs and the GL idempotency key.
+- Reserve component balances remain stable while GL posting is pending or fails; posting status is reported separately.
+- Existing reserve rows require a migration that assigns a transaction ID to each existing transaction row.

@@ -61,6 +61,17 @@ public sealed class GlobalExceptionHandler(
                 problem.Extensions["blockers"] = workflowException.Blockers;
             }
         }
+        if (exception is ClaimsModule.Application.Claims.ReserveWorkflowValidationException reserveException)
+        {
+            if (reserveException.Blockers.Count > 0)
+            {
+                problem.Extensions["blockers"] = reserveException.Blockers;
+            }
+            if (reserveException.Warnings.Count > 0)
+            {
+                problem.Extensions["warnings"] = reserveException.Warnings;
+            }
+        }
 
         httpContext.Response.StatusCode = status;
         await problemDetailsService.WriteAsync(new ProblemDetailsContext

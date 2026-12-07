@@ -51,6 +51,15 @@ public sealed class ReservePolicyTests
     }
 
     [Fact]
+    public void Amount_with_more_than_four_decimal_places_is_rejected_without_rounding()
+    {
+        var result = ReserveTransactionPolicy.Evaluate(ReserveComponents.Indemnity, 1.00001m);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(ReserveTransactionErrors.AmountPrecision, result.ErrorCode);
+    }
+
+    [Fact]
     public void Submitter_cannot_approve_their_own_reserve()
     {
         var userId = Guid.NewGuid();

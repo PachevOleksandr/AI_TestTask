@@ -28,6 +28,7 @@ public sealed class ReserveHistoryConfiguration : AppendOnlyEntityConfiguration<
         base.Configure(builder);
         builder.ToTable("ReserveHistory");
         builder.Property(entity => entity.Amount).HasPrecision(19, 4).IsRequired();
+        builder.Property(entity => entity.ReserveTransactionId).IsRequired();
         builder.Property(entity => entity.PreviousAmount).HasPrecision(19, 4).IsRequired();
         builder.Property(entity => entity.NewAmount).HasPrecision(19, 4).IsRequired();
         builder.Property(entity => entity.ChangeReason).HasColumnType("nvarchar(max)").IsRequired();
@@ -38,6 +39,7 @@ public sealed class ReserveHistoryConfiguration : AppendOnlyEntityConfiguration<
         builder.Property(entity => entity.IdempotencyKey).HasMaxLength(255).IsRequired();
         builder.HasIndex(entity => entity.IdempotencyKey).IsUnique();
         builder.HasIndex(entity => new { entity.OrganisationId, entity.ReserveComponentId, entity.ChangeSequence }).IsUnique();
+        builder.HasIndex(entity => new { entity.OrganisationId, entity.ReserveTransactionId, entity.ChangeSequence }).IsUnique();
         builder.HasIndex(entity => new { entity.OrganisationId, entity.ClaimId, entity.CreatedAt });
         builder.HasOne(entity => entity.Claim)
             .WithMany()

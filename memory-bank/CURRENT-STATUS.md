@@ -13,7 +13,7 @@
 
 ### Implementation status
 
-Backend foundation and T01–T07 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, and lifecycle transitions are available through the API. Reserve handlers, Hangfire jobs, document handling, and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
+Backend foundation and T01–T08 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, lifecycle transitions, and reserve submission/decisions are available through the API. Hangfire jobs, document handling, and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
 
 The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and EF migrations have been applied to the configured local database. T02 domain rule coverage, T03 mock JWT authentication/authorization, T04 error/correlation/idempotency contracts, T05 FNOL/reference endpoints, T06 claim reads/warning acknowledgement, and T07 party/lifecycle endpoints are complete. T05 removed the cause-code FK so invalid codes can be retained as Critical issues on Draft claims.
 
@@ -35,4 +35,4 @@ The backend now lives under `backend/`. T01 persistence work is complete: curren
 
 ### Next implementation work
 
-Continue with T08 reserve workflows, then jobs, documents, and UI using the architecture and traceability docs above. T09–T10 must dispatch approved initial reserves whose posting projections are currently persisted as Pending.
+Continue with T09 reserve approval enqueue and T10 GL posting, then documents and UI using the architecture and traceability docs above. T09–T10 must dispatch approved initial and newly approved reserves whose posting projections are currently persisted as Pending.

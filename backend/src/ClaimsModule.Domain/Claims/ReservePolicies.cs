@@ -6,6 +6,15 @@ public static class ReserveComponents
     public const string Expense = "Expense";
     public const string Alae = "ALAE";
     public const string SubrogationRecoverable = "SubrogationRecoverable";
+
+    public static string Normalize(string component) => component.Trim().ToLowerInvariant() switch
+    {
+        "indemnity" => Indemnity,
+        "expense" => Expense,
+        "alae" => Alae,
+        "subrogationrecoverable" => SubrogationRecoverable,
+        _ => component.Trim()
+    };
 }
 
 public static class ReserveAuthorityRoles
@@ -28,6 +37,7 @@ public static class ReserveTransactionErrors
     public const string InvalidComponent = "INVALID_RESERVE_COMPONENT";
     public const string NegativeAmountNotAllowed = "NEGATIVE_RESERVE_NOT_ALLOWED";
     public const string AmountOutOfRange = "RESERVE_AMOUNT_OUT_OF_RANGE";
+    public const string AmountPrecision = "RESERVE_AMOUNT_PRECISION";
 }
 
 public static class ReserveAggregateBlockers
@@ -57,6 +67,7 @@ public static class ReserveTransactionPolicy
 
     public static ReserveTransactionEvaluation Evaluate(string component, decimal amount)
     {
+        component = ReserveComponents.Normalize(component);
         if (!IsSupportedComponent(component))
         {
             return new ReserveTransactionEvaluation(false, string.Empty, false, ReserveTransactionErrors.InvalidComponent);
@@ -65,6 +76,11 @@ public static class ReserveTransactionPolicy
         if (amount < -MaximumSqlAmount || amount > MaximumSqlAmount)
         {
             return new ReserveTransactionEvaluation(false, string.Empty, false, ReserveTransactionErrors.AmountOutOfRange);
+        }
+
+        if (decimal.Round(amount, 4) != amount)
+        {
+            return new ReserveTransactionEvaluation(false, string.Empty, false, ReserveTransactionErrors.AmountPrecision);
         }
 
         if (amount < 0 && !string.Equals(component, ReserveComponents.SubrogationRecoverable, StringComparison.Ordinal))

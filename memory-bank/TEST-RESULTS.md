@@ -106,3 +106,12 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Coverage:** Tests exercise every seeded transition, Draft opening gates, closure blockers and open-reserve confirmation, approved-reserve/liability requirements, reason-code requirements, role-filtered valid statuses, immediate reopen to Open, 422 valid-status/blocker extensions, tenant-scoped party writes, final-claimant protection, soft removal, and transactional audit effects.
 - **Persistence:** No schema changes were required. Lifecycle/party workflows use SQL transactions and existing tenant filters; SQL Server transaction/concurrency behavior remains for T15 integration verification.
 - **Whitespace:** `git diff --check` reported no whitespace errors.
+
+## 2026-12-07 — T08 reserve submission and decisions
+
+- **Full tests:** From `backend/`, `dotnet test ClaimsModule.sln` — passed, 110 passed, 0 failed, 0 skipped.
+- **Model consistency:** `dotnet ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — no pending model changes.
+- **Migration:** `dotnet ef database update --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — applied `20261207155126_AddReserveTransactionIdentity` to the configured local SQL Server database.
+- **Coverage:** Tests exercise transaction-level reserve authority, recovery sign/component constraints, approval thresholds, self-approval prevention, policy-link gate, rejection/retraction history, manager override, aggregate warnings, latest-event status/balance derivation, EF identity/index mapping, and API validation warning extensions.
+- **Accepted interpretation:** DEC-10 models each submission/decision as an immutable event with a stable transaction ID; approved reserves count in balances before GL posting completes.
+- **Limit:** SQL Server local migration was applied. Reserve workflows use transactional persistence and concurrency checks, but concurrent SQL Server command behavior remains part of T15 integration verification. GL dispatch/posting remains T09–T10.

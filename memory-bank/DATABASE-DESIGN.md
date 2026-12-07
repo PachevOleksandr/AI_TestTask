@@ -23,7 +23,7 @@ Logical target design based on the assessment and architect review. The EF model
 | ClaimRiskObject | Simplified affected vehicle/property/person/equipment/other asset | Claim FK; type and description/reference; no deep asset hierarchy |
 | ClaimValidationIssue | Critical/Warning issue and resolution/acknowledgement state | Claim FK; severity/code/message; acknowledgement actor/time; preserve issue history |
 | ClaimReserveComponent | Component/balance projection for claim | Claim FK; component type, current approved balance, concurrency token; recomputable from history |
-| ReserveHistory | Immutable reserve transaction and decision history | Claim/component FKs; signed amount, change sequence, reason, actor, timestamps, approval data, idempotency key, initial posting status |
+| ReserveHistory | Immutable reserve transaction and decision events | Stable transaction ID plus claim/component FKs; signed amount, change sequence, reason, actor, timestamps, approval data, idempotency key |
 | ReservePostingProjection | Current GL posting state for reserve history | Unique ReserveHistory FK; status/job ID/journal accounts and amount/failure details; mutable projection, never updates ReserveHistory |
 | ClaimDocument | Metadata only; blob bytes remain external | Claim FK; safe file name, storage provider/key, MIME, size, uploader, timestamp |
 | ClaimAuditLog | Append-only business event ledger | Claim FK; event, old/new data, actor, UTC timestamp, correlation ID, related entity; no update/delete path |
@@ -33,13 +33,14 @@ Logical target design based on the assessment and architect review. The EF model
 | IdempotencyRecord | Saved command result for a keyed write | Unique `(OrganisationId, ScopeHash, IdempotencyKey)`; stores request hash, response type, and serialized command result; tenant-filtered; committed with business and audit rows |
 | ReservePostingOutbox (recommended) | Durable intent to enqueue a GL job | Unique idempotency key, payload/reference, enqueue state, retry metadata; not explicitly required by assessment |
 
-The current reserve balance is a projection/read model. Immutable ReserveHistory remains the authoritative source for amount changes and approvals. Avoid putting the full reserve or audit history into the Claim navigation graph.
+The current reserve balance is a projection/read model. Immutable ReserveHistory remains authoritative: the latest event for each transaction determines its status, and balances sum transactions whose latest event is Approved. GL posting state is independent and remains in ReservePostingProjection. Avoid putting the full reserve or audit history into the Claim navigation graph.
 
 ## Keys and indexes
 
 - Unique: `(OrganisationId, ClaimNumber)`; `PolicyNumber` in seeded policy set; active reference code.
 - Claim dashboard: indexes aligned with status, loss date, assigned handler, cause code, and policy filters. Consider composite indexes after implementation query shape is known.
 - Audit/history: `(ClaimId, CreatedAt DESC)` and related entity lookup.
+- Reserve decisions: `(OrganisationId, ReserveTransactionId, ChangeSequence)` and `(OrganisationId, ClaimId, CreatedAt DESC)`.
 - Reserve posting: unique idempotency key `Reserve:{ReserveId}:Change:{ChangeSequence}`.
 - Counter: primary/composite key `(OrganisationId, ClaimYear)`; atomic update under transaction.
 - Add FK indexes for claim-owned records and document metadata.
@@ -52,7 +53,7 @@ Avoid adding indexes before observing actual EF query plans where the filter com
 - FNOL transaction includes counter increment, claim and child rows, initial reserve if present, validation records, and audit records. Rollback reverts the counter and all rows together.
 - Claim status and reserve aggregate-changing commands check Claim `rowversion` and enforce current invariants within one transaction.
 - A reserve approval that changes aggregate exposure must serialize/recompute the current approved total before commit; a read-then-write without concurrency protection is unsafe.
-- Reserve History inserts are append-only. Current balance projection can update atomically with the new history record.
+- Reserve History inserts are append-only. Every submission/decision adds an event with the same `ReserveTransactionId`; current balance projection updates atomically with the new event.
 - Do not update ReserveHistory.PostingStatus or PostingJobId from Hangfire. Derive current posting status from `ReservePostingProjection`; it is a separate mutable projection so the reserve ledger remains immutable. The schema is included in the backend EF model and migration.
 - Hangfire enqueue intent should be committed with approval and dispatched from an outbox if that reliability option is adopted.
 

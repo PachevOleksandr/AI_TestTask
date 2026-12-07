@@ -4,6 +4,7 @@ namespace ClaimsModule.Domain.Claims;
 
 public sealed class ReserveHistory : AppendOnlyEntity
 {
+    public Guid ReserveTransactionId { get; set; }
     public Guid ClaimId { get; set; }
     public Guid ReserveComponentId { get; set; }
     public int ChangeSequence { get; set; }

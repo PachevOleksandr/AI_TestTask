@@ -88,6 +88,21 @@ public sealed class ApiContractTests
     }
 
     [Fact]
+    public async Task Reserve_validation_exposes_aggregate_warning()
+    {
+        using var server = CreateServer();
+        using var client = server.CreateClient();
+        var response = await client.GetAsync("/reserve-validation", TestContext.Current.CancellationToken);
+        using var body = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("MANAGER_OVERRIDE_REQUIRED", body.RootElement.GetProperty("blockers")[0].GetString());
+        Assert.Contains("$10,000,000", body.RootElement.GetProperty("warnings")[0].GetString());
+    }
+
+    [Fact]
     public async Task Model_validation_errors_use_422_problem_details()
     {
         using var server = CreateServer();
@@ -260,6 +275,12 @@ public sealed class ApiContractTests
                         [new ValidationFailure("blockers", "CLAIMANT_REQUIRED")],
                         ["Open"],
                         ["CLAIMANT_REQUIRED"])))
+                    .AllowAnonymous();
+                endpoints.MapGet("/reserve-validation", (HttpContext _) => Task.FromException(
+                    new ReserveWorkflowValidationException(
+                        [new ValidationFailure("amount", "Manager override required.")],
+                        ["MANAGER_OVERRIDE_REQUIRED"],
+                        ["The projected approved reserve total exceeds $10,000,000."])))
                     .AllowAnonymous();
                 endpoints.MapGet("/internal-error", (HttpContext _) => Task.FromException(
                     new InvalidOperationException("sensitive database detail")));

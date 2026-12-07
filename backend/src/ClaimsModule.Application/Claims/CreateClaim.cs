@@ -205,6 +205,18 @@ public sealed class CreateClaimHandler(
                 "initialReserve", "Initial reserve transaction is invalid.")]);
         }
 
+        var aggregate = ReserveAggregatePolicy.Evaluate(
+            currentApprovedTotal: 0m,
+            transactionAmount: input.Amount,
+            overrideEnabled: false,
+            overrideSetByRole: null,
+            overrideReason: null);
+        if (!aggregate.IsAllowed)
+        {
+            throw new ValidationException([new ValidationFailure(
+                "initialReserve", "A manager reserve override must be set before exceeding the aggregate reserve limit.")]);
+        }
+
         var canSubmit = evaluation.RequiredRole switch
         {
             ReserveAuthorityRoles.Handler => true,
@@ -228,6 +240,7 @@ public sealed class CreateClaimHandler(
         var history = new ReserveHistory
         {
             Id = historyId,
+            ReserveTransactionId = historyId,
             ClaimId = claim.Id,
             ReserveComponentId = component.Id,
             ChangeSequence = 1,

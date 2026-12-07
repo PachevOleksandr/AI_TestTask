@@ -997,6 +997,9 @@ namespace ClaimsModule.Persistence.Migrations
                     b.Property<Guid>("ReserveComponentId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("ReserveTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1023,6 +1026,9 @@ namespace ClaimsModule.Persistence.Migrations
                     b.HasIndex("OrganisationId", "ClaimId", "CreatedAt");
 
                     b.HasIndex("OrganisationId", "ReserveComponentId", "ChangeSequence")
+                        .IsUnique();
+
+                    b.HasIndex("OrganisationId", "ReserveTransactionId", "ChangeSequence")
                         .IsUnique();
 
                     b.ToTable("ReserveHistory", (string)null);

@@ -35,6 +35,7 @@ public sealed class AppendOnlyLedgerTests
         using var context = CreateContext();
         var reserveHistory = new ReserveHistory
         {
+            ReserveTransactionId = Guid.NewGuid(),
             ClaimId = Guid.NewGuid(),
             ReserveComponentId = Guid.NewGuid(),
             ChangeSequence = 1,

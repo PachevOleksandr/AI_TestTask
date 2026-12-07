@@ -88,12 +88,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T08 — Implement reserve submission, authority, override, and decisions
 
-**Status:** TODO  
+**Status:** DONE
 **Scope:** Implement reserve create/list/history, transaction-level authority and approval states, pending retraction, rejection reason, manager aggregate override, balance calculations, concurrency protection, and audit events.
 
 **Acceptance:** Authority is based on individual transaction amount (absolute amount for negative recovery); only SubrogationRecoverable may be negative; policy link is required; pending entries cannot be edited; submitter cannot self-approve; approved aggregate cannot cross $10m without pre-set manager override/reason; histories remain append-only and balances derive from approved/posted transactions.
 **Traceability:** RES-01–09, ROLE-01–05, API-09, DEC-03/04/07, AUD-03/04; AT-07–10, AT-11, AT-14.
 **Dependencies:** T01–T04, T05.
+
+**Completion note:** Implemented tenant-scoped reserve create/list/history and approve/reject/retract commands, transaction-level authority, policy-link gate, manager aggregate override, audit events, concurrency checks, and aggregate balance projections. Reserve decisions append immutable events keyed by `ReserveTransactionId` (DEC-10); approved balances count before GL posting. Migration backfills existing history row IDs. Local SQL Server migration applied; full backend suite passed, 110 tests.
 
 ### T09 — Decide and implement reliable reserve approval to Hangfire enqueue
 

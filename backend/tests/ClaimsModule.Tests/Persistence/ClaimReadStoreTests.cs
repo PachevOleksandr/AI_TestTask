@@ -130,6 +130,7 @@ public sealed class ClaimReadStoreTests
             component.History.Add(new ReserveHistory
             {
                 Id = Guid.NewGuid(), ClaimId = claimId, ReserveComponentId = component.Id,
+                ReserveTransactionId = Guid.NewGuid(),
                 ChangeSequence = 1, Amount = 50m, PreviousAmount = 125m, NewAmount = 125m,
                 ChangeReason = "Pending increase", ChangedBy = Guid.NewGuid(), Status = "PendingApproval",
                 PostingStatus = "Pending", IdempotencyKey = "test-reserve-pending"

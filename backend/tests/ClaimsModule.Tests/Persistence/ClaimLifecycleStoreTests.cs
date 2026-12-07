@@ -180,6 +180,7 @@ public sealed class ClaimLifecycleStoreTests
                         new ReserveHistory
                         {
                             Id = Guid.NewGuid(), OrganisationId = organisationId, ClaimId = claimId,
+                            ReserveTransactionId = Guid.NewGuid(),
                             ReserveComponentId = componentId, ChangeSequence = 1, Amount = 100m,
                             PreviousAmount = 0m, NewAmount = 100m, ChangeReason = "Approved",
                             ChangedBy = Guid.NewGuid(), Status = "Approved"

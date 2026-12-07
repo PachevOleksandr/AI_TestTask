@@ -24,7 +24,12 @@ Target REST/JSON API based on the assessment and architect review. The API proje
 | `GET /api/claims/{id}/status-transitions` | List valid next statuses for the claim and authenticated role | `GetValidClaimStatusTransitionsQuery` |
 | `PUT /api/claims/{id}/status` | Validate and apply allowed status transition | `TransitionClaimStatusCommand` |
 | Claim party endpoints under `/api/claims/{id}/parties` | Add or soft-remove party; removal of final claimant is rejected | `AddClaimPartyCommand`, `RemoveClaimPartyCommand` |
-| Reserve endpoints under `/api/claims/{id}/reserves` | Create, list summary/history, approve, reject, retract | `CreateReserveCommand`, `ListReservesQuery`, `GetReserveHistoryQuery`, `ApproveReserveCommand`, `RejectReserveCommand`, `RetractReserveCommand` |
+| `POST /api/claims/{id}/reserves` / `GET /api/claims/{id}/reserves` | Submit a reserve / read current balances and transaction states | `CreateReserveCommand`, `ListReservesQuery` |
+| `GET /api/claims/{id}/reserves/history` | Paginated immutable reserve decision events | `GetReserveHistoryQuery` |
+| `POST /api/claims/{id}/reserves/{reserveId}/approve` | Approve a pending reserve transaction | `ApproveReserveCommand` |
+| `POST /api/claims/{id}/reserves/{reserveId}/reject` | Reject a pending transaction with reason | `RejectReserveCommand` |
+| `POST /api/claims/{id}/reserves/{reserveId}/retract` | Retract a pending transaction as its submitter | `RetractReserveCommand` |
+| `PUT /api/claims/{id}/reserve-override` | Set a manager aggregate-limit override with reason | `SetReserveOverrideCommand` |
 | `POST /api/claims/{id}/documents` | Multipart upload and metadata creation | `UploadClaimDocumentCommand` |
 | `GET /api/claims/{id}/documents` | List claim documents and download URLs | `ListClaimDocumentsQuery` |
 | `GET /api/policies/search` | Search seeded policies by policy number/client name | `SearchPoliciesQuery` |
