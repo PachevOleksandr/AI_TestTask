@@ -23,3 +23,10 @@
 - Angular 22 release and support information: https://angular.dev/reference/releases
 - Angular functional HTTP interceptors: https://angular.dev/guide/http/interceptors
 - Angular Material theming: https://material.angular.dev/guide/theming
+
+## T13 dashboard and FNOL
+
+- **Dashboard:** Server-paged claim table with status/date/handler/cause/search filters, page size, result count, empty/error states, and keyboard-accessible claim navigation.
+- **FNOL:** Three-step reactive workflow for policy and loss, parties and risk objects, and reserve/review. Policy lookup and cause lists come from backend APIs. Frontend reserve authority preview is advisory; the backend remains authoritative.
+- **Warnings:** Unknown policy, policy period mismatch, and missing risk objects are presented before submission with an acknowledgement control. Successful creation navigates to the claim summary route and carries the generated claim number.
+- **Verification:** Angular tests and production build are recorded in `TEST-RESULTS.md`; browser-level interaction remains unverified.

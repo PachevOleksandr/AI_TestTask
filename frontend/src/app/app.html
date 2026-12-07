@@ -52,9 +52,13 @@
 <div class="app-frame">
   <aside class="side-rail" aria-label="Main navigation">
     <p class="rail-label">WORKSPACE</p>
-    <a class="rail-link active" routerLink="/" aria-current="page">
+    <a class="rail-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
       <span class="rail-marker" aria-hidden="true"></span>
-      <span>Overview</span>
+      <span>Claims</span>
+    </a>
+    <a class="rail-link" routerLink="/claims/new" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <span class="rail-marker" aria-hidden="true"></span>
+      <span>Log a claim</span>
     </a>
     <div class="rail-footer">
       <span class="environment-tag">ASSESSMENT ENVIRONMENT</span>

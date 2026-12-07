@@ -1,0 +1,28 @@
+<section class="claim-view" aria-labelledby="page-title">
+  @if (loading()) {
+    <div class="state-panel" role="status" aria-busy="true">
+      <span class="loading-mark" aria-hidden="true"></span>
+      <p>Loading claim details…</p>
+    </div>
+  } @else if (claim(); as item) {
+    <p class="eyebrow">CLAIM CREATED</p>
+    <div class="success-mark" aria-hidden="true">✓</div>
+    <h1 id="page-title">{{ item.claimNumber }}</h1>
+    <p class="lead">Your first notice of loss has been recorded.</p>
+    <dl class="summary">
+      <div><dt>Status</dt><dd>{{ item.status }}</dd></div>
+      <div><dt>Loss date</dt><dd>{{ item.lossEvent.lossDate | date:'mediumDate':'UTC' }}</dd></div>
+      <div><dt>Cause of loss</dt><dd>{{ item.lossEvent.causeOfLossCode }}</dd></div>
+      @if (item.policy) {
+        <div><dt>Policy</dt><dd>{{ item.policy.policyNumber }} · {{ item.policy.clientName }}</dd></div>
+      }
+    </dl>
+    <p class="detail-note">This claim is saved as a draft. Review warnings and claim information before moving it forward.</p>
+    <a mat-flat-button color="primary" routerLink="/">Return to claims</a>
+  } @else {
+    <p class="eyebrow">CLAIM DETAILS</p>
+    <h1 id="page-title">{{ submittedClaimNumber() || 'Claim unavailable' }}</h1>
+    <p class="lead">{{ unavailable() ? 'The claim was submitted, but its latest details could not be loaded.' : 'No claim was found for this address.' }}</p>
+    <a mat-button routerLink="/">Return to claims</a>
+  }
+</section>

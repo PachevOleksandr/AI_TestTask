@@ -1,0 +1,87 @@
+<section class="page-heading">
+  <div><p class="eyebrow">FIRST NOTICE OF LOSS</p><h1>Log a new claim</h1><p class="lede">Capture the loss details and claimant information to open a draft claim.</p></div>
+  <a class="text-link" routerLink="/">Back to claims</a>
+</section>
+
+@if (!auth.role()) {
+  <section class="panel sign-in-prompt"><h2>Sign in to continue</h2><p>Select a test role in the header to access claim intake.</p></section>
+} @else {
+  <ol class="steps" aria-label="Claim intake progress">
+    <li [class.current]="step() === 0" [class.complete]="step() > 0"><span>1</span><div><strong>Loss details</strong><small>Policy and incident</small></div></li>
+    <li [class.current]="step() === 1" [class.complete]="step() > 1"><span>2</span><div><strong>People and risks</strong><small>Claimant and affected items</small></div></li>
+    <li [class.current]="step() === 2"><span>3</span><div><strong>Reserve and review</strong><small>Confirm before creating</small></div></li>
+  </ol>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (step() === 0) {
+      <section class="panel form-panel" aria-labelledby="loss-title">
+        <div class="panel-heading"><div><p class="eyebrow">STEP 1 OF 3</p><h2 id="loss-title">Loss details</h2></div><span class="required-note">* Required</span></div>
+        <label class="field full"><span>Policy search <small>Optional</small></span><input [formControl]="policyQuery" autocomplete="off" placeholder="Search policy number or client name" aria-label="Search policies"><small class="hint">Type at least two characters to find a policy.</small>
+          @if (!selectedPolicy()) { <button type="button" class="inline-button unknown-policy" (click)="continueWithoutPolicy()">Continue without a policy (Unknown Policy)</button> }
+          @if (policySearchFailed()) { <small class="error">Policy search is unavailable. Try again.</small> }
+          @if (policies().length) { <ul class="suggestions" role="listbox">@for (policy of policies(); track policy.id) { <li><button type="button" (click)="choosePolicy(policy)"><strong>{{ policy.policyNumber }}</strong><span>{{ policy.clientName }}</span><small>{{ policy.effectiveDate | date:'mediumDate' }} – {{ policy.expirationDate | date:'mediumDate' }}</small></button></li> }</ul> }
+        </label>
+        @if (selectedPolicy(); as policy) { <div class="policy-selection"><span><strong>{{ policy.policyNumber }}</strong> · {{ policy.clientName }} <small>Policy period {{ policy.effectiveDate | date:'mediumDate' }} – {{ policy.expirationDate | date:'mediumDate' }}</small></span><button mat-button type="button" (click)="clearPolicy()">Remove</button></div>
+          @if (policyOutOfPeriod()) { <p class="warning-inline" role="status">Loss date is outside the selected policy period. This needs acknowledgement before submission.</p> }
+        }
+        <div class="field-grid">
+          <label class="field"><span>Loss date <b>*</b></span><input type="date" formControlName="lossDate" [attr.aria-invalid]="form.controls.lossDate.invalid && form.controls.lossDate.touched"><small class="error" *ngIf="form.controls.lossDate.hasError('required') && form.controls.lossDate.touched">Enter the date of loss.</small><small class="error" *ngIf="form.controls.lossDate.hasError('futureDate')">Loss date cannot be in the future.</small></label>
+          <label class="field"><span>Cause of loss <b>*</b></span><select formControlName="causeOfLossCode"><option value="">Select cause</option>@for (cause of causes(); track cause.id) { <option [value]="cause.code">{{ cause.name }} ({{ cause.perilCategory }})</option> }</select>@if (form.controls.causeOfLossCode.invalid && form.controls.causeOfLossCode.touched) { <small class="error">Select a cause of loss.</small> }@if (causeLoadFailed()) { <small class="error">Cause list unavailable. <button type="button" class="inline-button" (click)="retryCauses()">Retry</button></small> }</label>
+          <label class="field full"><span>Description <b>*</b></span><textarea rows="4" formControlName="lossDescription" maxlength="2000" placeholder="Describe what happened"></textarea><small class="hint" [class.error-text]="form.controls.lossDescription.value.length < 20">{{ form.controls.lossDescription.value.length }} characters · at least 20 required</small></label>
+          <label class="field full"><span>Loss location <b>*</b></span><input formControlName="lossLocation" maxlength="500" placeholder="Address, city, or other location"></label>
+          <label class="field"><span>Estimated loss <small>Optional</small></span><input type="number" min="0" step="0.01" formControlName="estimatedLossAmount" placeholder="0.00"><small class="hint">Enter an estimate in the claim currency.</small></label>
+        </div>
+      </section>
+    }
+
+    @if (step() === 1) {
+      <section class="panel form-panel" aria-labelledby="people-title">
+        <div class="panel-heading"><div><p class="eyebrow">STEP 2 OF 3</p><h2 id="people-title">People and risk objects</h2><p class="lede">At least one named claimant is required.</p></div></div>
+        <div formArrayName="parties" class="repeat-list">
+          @for (party of partyControls.controls; track party; let i = $index) {
+            <fieldset class="repeat-card" [formGroupName]="i"><legend>Party {{ i + 1 }}</legend>
+              <div class="field-grid">
+                <label class="field"><span>Role</span><select formControlName="role"><option>Claimant</option><option>Insured</option><option>ThirdParty</option><option>Witness</option><option>Attorney</option></select></label>
+                <label class="field"><span>Party type</span><select formControlName="partyType"><option>Person</option><option>Company</option></select></label>
+                @if (party.controls.partyType.value === 'Person') { <label class="field"><span>First name</span><input formControlName="firstName" autocomplete="given-name"></label><label class="field"><span>Last name</span><input formControlName="lastName" autocomplete="family-name"></label> }
+                @else { <label class="field full"><span>Company name</span><input formControlName="companyName" autocomplete="organization"></label> }
+                <label class="field"><span>Email <small>Optional</small></span><input type="email" formControlName="email" autocomplete="email"></label><label class="field"><span>Phone <small>Optional</small></span><input type="tel" formControlName="phone" autocomplete="tel"></label>
+              </div>
+              @if (party.hasError('partyIdentity') && party.touched) { <p class="error">{{ party.getError('partyIdentity') }}</p> }
+              @if (partyControls.length > 1) { <button mat-button type="button" (click)="removeParty(i)">Remove party</button> }
+            </fieldset>
+          }
+        </div>
+        <button mat-stroked-button type="button" (click)="addParty()">Add another party</button>
+        <div class="section-divider"><h3>Risk objects <small>Optional</small></h3><p class="hint">Add affected vehicles, property, equipment, or other items.</p></div>
+        <div formArrayName="riskObjects" class="repeat-list">
+          @for (risk of riskControls.controls; track risk; let i = $index) {
+            <div class="repeat-card" [formGroupName]="i"><div class="field-grid"><label class="field"><span>Type</span><select formControlName="assetType"><option>Vehicle</option><option>Property</option><option>Person</option><option>Equipment</option><option>Other</option></select></label><label class="field"><span>Description</span><input formControlName="description" placeholder="Brief description"></label><label class="field"><span>Reference <small>Optional</small></span><input formControlName="assetReference" placeholder="VIN, address, or reference"></label></div><button mat-button type="button" (click)="removeRisk(i)">Remove</button></div>
+          }
+        </div>
+        <button mat-stroked-button type="button" (click)="addRisk()">Add risk object</button>
+      </section>
+    }
+
+    @if (step() === 2) {
+      <section class="panel form-panel" aria-labelledby="review-title">
+        <div class="panel-heading"><div><p class="eyebrow">STEP 3 OF 3</p><h2 id="review-title">Reserve and review</h2><p class="lede">Initial reserve is optional and requires a linked policy.</p></div></div>
+        <label class="toggle-row"><input type="checkbox" formControlName="reserveEnabled"><span><strong>Add an initial reserve</strong><small>Choose a component and amount for the new claim.</small></span></label>
+        @if (form.controls.reserveEnabled.value) {
+          <div class="field-grid reserve-fields"><label class="field"><span>Component</span><select formControlName="reserveComponent"><option>Indemnity</option><option>Expense</option><option>ALAE</option><option>SubrogationRecoverable</option></select></label><label class="field"><span>Amount</span><input type="number" step="0.01" formControlName="reserveAmount" placeholder="0.00"></label><label class="field full"><span>Reason</span><textarea rows="2" formControlName="reserveReason" placeholder="Why is this reserve being set?"></textarea></label></div>
+          @if (reservePreview(); as preview) { <div class="reserve-preview" [class.needs-approval]="!preview.autoApproved"><strong>{{ preview.autoApproved ? 'Automatic approval' : 'Approval required' }}</strong><span>{{ preview.autoApproved ? 'Within handler authority' : 'Requires ' + preview.requiredRole + ' authority' }}</span></div> }
+          @if (!selectedPolicy()) { <p class="warning-inline">Link a policy before adding the initial reserve.</p> }
+        }
+        <div class="review-summary"><h3>Claim summary</h3><dl><div><dt>Loss date</dt><dd>{{ form.controls.lossDate.value | date:'longDate' }}</dd></div><div><dt>Cause</dt><dd>{{ form.controls.causeOfLossCode.value }}</dd></div><div><dt>Policy</dt><dd>{{ selectedPolicy()?.policyNumber ?? 'Unknown policy' }}</dd></div><div><dt>Parties</dt><dd>{{ partyControls.length }}</dd></div><div><dt>Risk objects</dt><dd>{{ riskControls.length }}</dd></div><div><dt>Estimated loss</dt><dd>{{ form.controls.estimatedLossAmount.value === null ? 'Not provided' : (form.controls.estimatedLossAmount.value | currency) }}</dd></div></dl><p>{{ form.controls.lossDescription.value }}</p></div>
+        @if (warnings().length) { <div class="warning-box" role="alert"><strong>Review these warnings before submission</strong><ul>@for (warning of warnings(); track warning) { <li>{{ warning }}</li> }</ul><label class="acknowledge"><input type="checkbox" formControlName="warningsConfirmed"> I reviewed and acknowledge these warnings.</label></div> }
+        @if (submitError()) { <p class="error" role="alert">{{ submitError() }}</p> }
+      </section>
+    }
+    <div class="form-actions">
+      @if (step() > 0) { <button mat-button type="button" (click)="back()">Back</button> }
+      <span class="action-spacer"></span>
+      @if (step() < 2) { <button mat-flat-button color="primary" type="button" (click)="next()">Continue</button> }
+      @else { <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">{{ submitting() ? 'Creating claim…' : 'Create claim' }}</button> }
+    </div>
+  </form>
+}

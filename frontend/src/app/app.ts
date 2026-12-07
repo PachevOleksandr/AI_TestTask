@@ -1,6 +1,6 @@
 import { Component, effect, inject, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { SlicePipe } from '@angular/common';
@@ -14,6 +14,7 @@ import { PendingRequestsService } from './core/pending-requests.service';
     MatSnackBarModule,
     ReactiveFormsModule,
     RouterLink,
+    RouterLinkActive,
     RouterOutlet,
     SlicePipe,
   ],

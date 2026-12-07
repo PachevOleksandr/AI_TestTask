@@ -1,0 +1,138 @@
+<section class="dashboard" aria-labelledby="page-title">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">CLAIM PORTFOLIO</p>
+      <h1 id="page-title">Claims</h1>
+      <p class="subheading">Review reported losses and follow the work in progress.</p>
+    </div>
+    <a mat-flat-button color="primary" routerLink="/claims/new">Log new claim</a>
+  </div>
+
+  <form class="filter-panel" [formGroup]="filters" (ngSubmit)="applyFilters()" aria-label="Filter claims">
+    <label class="search-field">
+      <span>Search claims</span>
+      <input type="search" formControlName="search" placeholder="Claim number or client" autocomplete="off" />
+    </label>
+    <label>
+      <span>Status</span>
+      <select formControlName="status">
+        <option value="">All statuses</option>
+        @for (status of statuses; track status.value) {
+          <option [value]="status.value">{{ status.label }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Loss date from</span>
+      <input type="date" formControlName="dateFrom" />
+    </label>
+    <label>
+      <span>Loss date to</span>
+      <input type="date" formControlName="dateTo" />
+    </label>
+    <label>
+      <span>Assigned handler</span>
+      <select formControlName="assignedHandlerId">
+        <option value="">All handlers</option>
+        @for (handler of handlers; track handler.userId) {
+          <option [value]="handler.userId">{{ handler.label }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Cause of loss</span>
+      <select formControlName="causeOfLossCode">
+        <option value="">All causes</option>
+        @for (cause of causes(); track cause.code) {
+          <option [value]="cause.code">{{ cause.name }}</option>
+        }
+      </select>
+    </label>
+    <div class="filter-actions">
+      <button mat-flat-button color="primary" type="submit" [disabled]="loading()">Apply filters</button>
+      @if (hasFilters) {
+        <button mat-button type="button" (click)="clearFilters()" [disabled]="loading()">Clear</button>
+      }
+    </div>
+  </form>
+
+  <div class="results-heading">
+    <div>
+      <h2>All claims</h2>
+      <p aria-live="polite">{{ totalCount() }} {{ totalCount() === 1 ? 'claim' : 'claims' }}</p>
+    </div>
+    <label class="page-size">
+      <span>Rows</span>
+      <select [formControl]="filters.controls.pageSize" (change)="applyFilters()" aria-label="Rows per page">
+        <option [ngValue]="10">10</option>
+        <option [ngValue]="20">20</option>
+        <option [ngValue]="50">50</option>
+      </select>
+    </label>
+  </div>
+
+  @if (!auth.role()) {
+    <div class="state-panel empty-state" role="status">
+      <h3>Sign in to view claims</h3>
+      <p>Choose a test role in the top bar and sign in to load your claim portfolio.</p>
+    </div>
+  } @else if (failed()) {
+    <div class="state-panel error-state" role="alert">
+      <h3>Claims could not be loaded</h3>
+      <p>Check the service connection, then try again.</p>
+      <button mat-button type="button" (click)="applyFilters()">Try again</button>
+    </div>
+  } @else if (loading() && items().length === 0) {
+    <div class="state-panel" role="status" aria-busy="true">
+      <span class="loading-mark" aria-hidden="true"></span>
+      <p>Loading claims…</p>
+    </div>
+  } @else if (!loading() && items().length === 0) {
+    <div class="state-panel empty-state" role="status">
+      <span class="empty-mark" aria-hidden="true">—</span>
+      <h3>{{ hasFilters ? 'No matching claims' : 'No claims yet' }}</h3>
+      <p>{{ hasFilters ? 'Try another search or clear the filters.' : 'Start a first notice of loss to create a claim.' }}</p>
+      @if (hasFilters) {
+        <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
+      } @else {
+        <a mat-button routerLink="/claims/new">Log new claim</a>
+      }
+    </div>
+  } @else {
+    <div class="table-scroll" [attr.aria-busy]="loading()">
+      <table>
+        <caption>Claims with client, policy, loss date, status, and current reserves</caption>
+        <thead>
+          <tr>
+            <th scope="col">Claim number</th>
+            <th scope="col">Client</th>
+            <th scope="col">Policy</th>
+            <th scope="col">Loss date</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="amount-column">Total reserves</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (claim of items(); track claim.id) {
+            <tr class="claim-row" role="link" tabindex="0" [routerLink]="['/claims', claim.id]" (keydown.enter)="$event.preventDefault(); openClaim(claim.id)" (keydown.space)="$event.preventDefault(); openClaim(claim.id)"
+              [attr.aria-label]="'Open claim ' + claim.claimNumber">
+              <td class="claim-number">{{ claim.claimNumber }}</td>
+              <td>{{ claim.clientName || 'Unknown client' }}</td>
+              <td>{{ claim.policyNumber || '—' }}</td>
+              <td>{{ claim.lossDate | date:'mediumDate':'UTC' }}</td>
+              <td><span class="status-label">{{ statusLabel(claim.status) }}</span></td>
+              <td class="amount-column">{{ claim.totalReserves | currency:'USD':'symbol':'1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="pagination" aria-label="Claims pages">
+      <span>Page {{ page() }} of {{ totalPages() }}</span>
+      <div>
+        <button mat-button type="button" (click)="previousPage()" [disabled]="page() <= 1 || loading()">Previous</button>
+        <button mat-button type="button" (click)="nextPage()" [disabled]="page() >= totalPages() || loading()">Next</button>
+      </div>
+    </nav>
+  }
+</section>

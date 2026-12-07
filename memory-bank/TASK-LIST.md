@@ -142,12 +142,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T13 — Implement claims dashboard and FNOL UI
 
-**Status:** TODO  
+  **Status:** DONE
 **Scope:** Build dashboard with filters/paging/empty state and the three-step reactive FNOL flow including policy/cause search, parties/risk objects, optional reserve preview, acknowledgement/confirmation, and success navigation.
 
 **Acceptance:** Dashboard matches required columns and interactions; each FNOL step validates before continuing; threshold preview updates with amount; warnings prompt acknowledgement/confirmation; successful submit displays claim number and opens detail.
 **Traceability:** UI-01–04, FNOL-01–10; AT-01–03, AT-15.
 **Dependencies:** T05–06, T12.
+
+**Completion note:** Added a paginated, filterable claims dashboard and a responsive three-step FNOL flow with policy search/Unknown Policy handling, loss validation, party and risk entry, reserve authority preview, warning acknowledgement, and create-then-navigate confirmation. Claim detail route displays the submitted claim number and fetches its summary.
 
 ### T14 — Implement claim detail, lifecycle, reserves, documents, and audit UI
 

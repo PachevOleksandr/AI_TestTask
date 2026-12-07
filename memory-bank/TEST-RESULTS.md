@@ -151,3 +151,10 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Tests:** From `frontend/`, `npm test` passed, 3 tests across 2 files.
 - **Production build:** From `frontend/`, `npm run build` passed without warnings; 442 kB initial raw bundle and a 1.93 kB lazy workspace chunk.
 - **Runtime note:** Angular 22 requires Node 22.22.3 or later supported versions. The host Node 21.1.0 is unsupported; these commands were run using Node 22.22.3 and npm 10.9.4 via `npx`.
+
+## 2026-12-07 — T13 dashboard and FNOL UI
+
+- **Tests:** From `frontend/`, `npm test` passed, 9 tests across 4 files, using Node 22.22.3.
+- **Production build:** `npm run build` succeeded. Dashboard, FNOL, and claim-created pages are lazy-loaded. Angular reports one component stylesheet budget warning: FNOL component styles are 5.02 kB against the 4 kB warning budget (8 kB error budget).
+- **Coverage:** API query/payload mapping; future loss dates; reserve role thresholds and recovery sign rules; party identity validation.
+- **Limit:** Browser-level interaction and API-connected end-to-end flows have not been exercised.
