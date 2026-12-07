@@ -17,3 +17,18 @@ public interface IValidationAcknowledgementStore
     Task<ClaimValidationIssueDto> AcknowledgeWarningAsync(
         Guid claimId, Guid issueId, Guid userId, DateTimeOffset acknowledgedAt, CancellationToken cancellationToken);
 }
+
+public interface IClaimPartyStore
+{
+    Task<ClaimPartyDto> AddAsync(
+        Guid claimId, CreateClaimParty party, Guid actorId, CancellationToken cancellationToken);
+    Task RemoveAsync(Guid claimId, Guid partyId, Guid actorId, CancellationToken cancellationToken);
+}
+
+public interface IClaimLifecycleStore
+{
+    Task<ValidClaimStatusTransitionsDto> GetValidNextStatusesAsync(
+        Guid claimId, string actorRole, CancellationToken cancellationToken);
+    Task<TransitionClaimStatusResult> TransitionAsync(
+        TransitionClaimStatusCommand command, Guid actorId, string actorRole, CancellationToken cancellationToken);
+}

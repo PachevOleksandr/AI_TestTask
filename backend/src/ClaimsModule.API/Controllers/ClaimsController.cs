@@ -77,6 +77,41 @@ public sealed class ClaimsController(ISender sender) : ControllerBase
         var result = await sender.Send(new AcknowledgeValidationWarningCommand(id, issueId), cancellationToken);
         return Ok(result);
     }
+
+    [HttpPost("{id:guid}/parties")]
+    [ProducesResponseType<ClaimPartyDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> AddParty(
+        Guid id, [FromBody] CreateClaimPartyRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new AddClaimPartyCommand(id, new CreateClaimParty(
+            request.Role, request.PartyType, request.FirstName, request.LastName,
+            request.CompanyName, request.Email, request.Phone)), cancellationToken);
+        return Created($"/api/claims/{id}/parties/{result.Id}", result);
+    }
+
+    [HttpDelete("{id:guid}/parties/{partyId:guid}")]
+    public async Task<IActionResult> RemoveParty(Guid id, Guid partyId, CancellationToken cancellationToken)
+    {
+        await sender.Send(new RemoveClaimPartyCommand(id, partyId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/status")]
+    [ProducesResponseType<TransitionClaimStatusResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> TransitionStatus(
+        Guid id, [FromBody] TransitionClaimStatusRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new TransitionClaimStatusCommand(
+            id, request.ToStatus, request.ReasonCode, request.LiabilityDetermined,
+            request.ConfirmOpenReserves, request.JustificationNote), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/status-transitions")]
+    public async Task<IActionResult> GetValidStatusTransitions(Guid id, CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new GetValidClaimStatusTransitionsQuery(id), cancellationToken));
 }
 
 public sealed class CreateClaimRequest
@@ -115,4 +150,13 @@ public sealed class CreateInitialReserveRequest
     public string ComponentType { get; init; } = string.Empty;
     public decimal Amount { get; init; }
     public string? Reason { get; init; }
+}
+
+public sealed class TransitionClaimStatusRequest
+{
+    public string ToStatus { get; init; } = string.Empty;
+    public string? ReasonCode { get; init; }
+    public bool LiabilityDetermined { get; init; }
+    public bool ConfirmOpenReserves { get; init; }
+    public string? JustificationNote { get; init; }
 }

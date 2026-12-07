@@ -53,6 +53,14 @@ public sealed class GlobalExceptionHandler(
         }
 
         var problem = ApiProblemDetailsFactory.Create(httpContext, status, title, code, errors);
+        if (exception is ClaimsModule.Application.Claims.ClaimWorkflowValidationException workflowException)
+        {
+            problem.Extensions["validNextStatuses"] = workflowException.ValidNextStatuses;
+            if (workflowException.Blockers.Count > 0)
+            {
+                problem.Extensions["blockers"] = workflowException.Blockers;
+            }
+        }
 
         httpContext.Response.StatusCode = status;
         await problemDetailsService.WriteAsync(new ProblemDetailsContext

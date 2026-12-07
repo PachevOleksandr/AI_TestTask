@@ -96,4 +96,13 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Full tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-build` — passed, 64 passed, 0 failed, 0 skipped.
 - **Model consistency:** `dotnet ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — no pending model changes; T06 required no schema migration.
 - **Coverage:** Tests exercise list filtering/pagination and summary projection, detail collections and reserve balances, reverse-chronological tenant-scoped audit paging, warning acknowledgement actor/time persistence and audit creation, duplicate acknowledgement idempotence, and rejection of Critical issue acknowledgement.
-- **Limit:** The opening warning gate is already represented by `ClaimOpeningPolicy`; the T07 status-transition handler still needs to load issue facts and apply it when implementing Draft-to-Open.
+- **Limit:** Lifecycle persistence and API behavior are exercised with EF InMemory and TestServer contracts; SQL Server transaction/concurrency behavior for party removal and status changes remains for T15 acceptance verification.
+
+## 2026-12-07 — T07 claim parties and lifecycle transitions
+
+- **Focused tests:** From `backend/`, `dotnet test tests/ClaimsModule.Tests/ClaimsModule.Tests.csproj --no-restore --filter FullyQualifiedName~ClaimLifecycle` — passed, 22 tests. `dotnet test tests/ClaimsModule.Tests/ClaimsModule.Tests.csproj --no-restore --filter FullyQualifiedName~ClaimParty` — passed, 6 tests. `dotnet test tests/ClaimsModule.Tests/ClaimsModule.Tests.csproj --no-restore --filter FullyQualifiedName~Workflow_validation_exposes` — passed, 1 test.
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Full tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-restore` — passed, 93 passed, 0 failed, 0 skipped.
+- **Coverage:** Tests exercise every seeded transition, Draft opening gates, closure blockers and open-reserve confirmation, approved-reserve/liability requirements, reason-code requirements, role-filtered valid statuses, immediate reopen to Open, 422 valid-status/blocker extensions, tenant-scoped party writes, final-claimant protection, soft removal, and transactional audit effects.
+- **Persistence:** No schema changes were required. Lifecycle/party workflows use SQL transactions and existing tenant filters; SQL Server transaction/concurrency behavior remains for T15 integration verification.
+- **Whitespace:** `git diff --check` reported no whitespace errors.

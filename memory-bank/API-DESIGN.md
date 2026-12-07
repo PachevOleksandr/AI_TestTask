@@ -2,7 +2,7 @@
 
 ## Status and conventions
 
-Target REST/JSON API based on the assessment and architect review. The API project has a host, middleware, Swagger, health checks, and global error handling. FNOL, claim list/detail, audit query, and validation warning acknowledgement endpoints are implemented; lifecycle and financial workflows remain future implementation. Route details should remain aligned with `REQUIREMENTS.md`; business rules are in `BUSINESS-RULES.md`.
+Target REST/JSON API based on the assessment and architect review. The API project has a host, middleware, Swagger, health checks, and global error handling. FNOL, claim list/detail, audit query, validation warning acknowledgement, party management, and claim lifecycle endpoints are implemented; financial workflows remain future implementation. Route details should remain aligned with `REQUIREMENTS.md`; business rules are in `BUSINESS-RULES.md`.
 
 - Prefix: `/api`.
 - Authentication: signed JWT Bearer token; derive user and organisation from validated claims. API endpoints require authentication by default, with health checks explicitly anonymous.
@@ -21,6 +21,7 @@ Target REST/JSON API based on the assessment and architect review. The API proje
 | `GET /api/claims/{id}` | Claim detail with parties, risk objects, reserve summary, documents, and recent audit | `GetClaimDetailQuery` |
 | `GET /api/claims/{id}/audit` | Paginated reverse-chronological audit events | `GetClaimAuditQuery` |
 | `PUT /api/claims/{id}/validation-issues/{issueId}/acknowledgement` | Acknowledge a warning, retaining the issue and recording actor/time | `AcknowledgeValidationWarningCommand` |
+| `GET /api/claims/{id}/status-transitions` | List valid next statuses for the claim and authenticated role | `GetValidClaimStatusTransitionsQuery` |
 | `PUT /api/claims/{id}/status` | Validate and apply allowed status transition | `TransitionClaimStatusCommand` |
 | Claim party endpoints under `/api/claims/{id}/parties` | Add or soft-remove party; removal of final claimant is rejected | `AddClaimPartyCommand`, `RemoveClaimPartyCommand` |
 | Reserve endpoints under `/api/claims/{id}/reserves` | Create, list summary/history, approve, reject, retract | `CreateReserveCommand`, `ListReservesQuery`, `GetReserveHistoryQuery`, `ApproveReserveCommand`, `RejectReserveCommand`, `RetractReserveCommand` |
@@ -61,6 +62,7 @@ Map errors consistently:
 - 404: claim/policy/document not found or outside caller's visible organisation scope.
 - 409: stale rowversion/concurrency conflict or idempotency key reused for a different payload.
 - 422: field/business validation failure, disallowed transition, reserve authority or self-approval violation, closure blockers.
+- Lifecycle 422 responses include `validNextStatuses`; closure/opening and reserve-state gates include `blockers` when applicable.
 - 500: unexpected failure with opaque public details and server-side trace ID.
 
 Use one API exception handler to map application exceptions/results to Problem Details. Never return stack traces, SQL details, storage credentials, or raw provider errors.

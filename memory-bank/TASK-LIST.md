@@ -77,12 +77,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T07 — Implement claim parties and lifecycle transitions
 
-**Status:** TODO  
+**Status:** DONE — 2026-12-07
 **Scope:** Implement party add/soft-remove and status transition command with role matrix, valid-next-state response, transition conditions, closure checks, confirmation/justification, and audit.
 
 **Acceptance:** All listed transitions enforce conditions and roles; unlisted transitions return 422 with valid next statuses; final claimant cannot be removed; closure blocks pending approvals, unresolved critical issues, and missing claimant; open positive reserve requires explicit confirmation and note; reopen requires supervisor/manager and reason.
 **Traceability:** SM-01–06, FNOL-06–07, API-05/07, ROLE-02, DEC-05, AUD-03/04; AT-04/05, AT-11, AT-14.
 **Dependencies:** T05–T06.
+
+**Completion note:** Added tenant-scoped party add/soft-remove endpoints with role/type validation, final-claimant protection, trusted actor attribution, and audit records. Added role-filtered status transition listing and lifecycle commands with opening/closure/approved-reserve/liability/reason checks, immediate `Closed → Reopened → Open`, and transactional audit. Workflow 422 responses include valid next statuses and blockers. Build and 93 backend tests passed; no migration was required.
 
 ### T08 — Implement reserve submission, authority, override, and decisions
 

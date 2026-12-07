@@ -5,6 +5,7 @@ using System.Text.Json;
 using ClaimsModule.API.Authentication;
 using ClaimsModule.API.Errors;
 using ClaimsModule.Application.Abstractions;
+using ClaimsModule.Application.Claims;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Builder;
@@ -69,6 +70,21 @@ public sealed class ApiContractTests
         Assert.Contains("Loss date must be valid.", body.RootElement.GetProperty("errors").GetProperty("lossDate").EnumerateArray().Select(error => error.GetString()));
         Assert.True(body.RootElement.TryGetProperty("traceId", out _));
         Assert.True(body.RootElement.TryGetProperty("correlationId", out _));
+    }
+
+    [Fact]
+    public async Task Workflow_validation_exposes_valid_statuses_and_blockers()
+    {
+        using var server = CreateServer();
+        using var client = server.CreateClient();
+        var response = await client.GetAsync("/workflow-validation", TestContext.Current.CancellationToken);
+        using var body = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("Open", body.RootElement.GetProperty("validNextStatuses")[0].GetString());
+        Assert.Equal("CLAIMANT_REQUIRED", body.RootElement.GetProperty("blockers")[0].GetString());
     }
 
     [Fact]
@@ -238,6 +254,12 @@ public sealed class ApiContractTests
                     Results.Json(new { correlationId = correlation.CorrelationId }));
                 endpoints.MapGet("/validation-exception", (HttpContext _) => Task.FromException(
                     new ValidationException([new ValidationFailure("lossDate", "Loss date must be valid.")])))
+                    .AllowAnonymous();
+                endpoints.MapGet("/workflow-validation", (HttpContext _) => Task.FromException(
+                    new ClaimWorkflowValidationException(
+                        [new ValidationFailure("blockers", "CLAIMANT_REQUIRED")],
+                        ["Open"],
+                        ["CLAIMANT_REQUIRED"])))
                     .AllowAnonymous();
                 endpoints.MapGet("/internal-error", (HttpContext _) => Task.FromException(
                     new InvalidOperationException("sensitive database detail")));
