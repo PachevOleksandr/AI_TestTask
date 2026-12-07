@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogService, EfAuditLogService>();
         services.AddScoped<IClaimCreationStore, EfClaimCreationStore>();
         services.AddScoped<IClaimReadStore, EfClaimReadStore>();
+        services.AddScoped<IClaimDocumentStore, EfClaimDocumentStore>();
         services.AddScoped<IValidationAcknowledgementStore, EfValidationAcknowledgementStore>();
         services.AddScoped<IClaimPartyStore, EfClaimPartyStore>();
         services.AddScoped<IClaimLifecycleStore, EfClaimLifecycleStore>();

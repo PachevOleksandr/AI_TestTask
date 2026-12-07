@@ -55,6 +55,7 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddApplication(builder.Configuration["AutoMapper:LicenseKey"]);
 builder.Services.AddPersistence(connectionString);
+builder.Services.AddDocumentStorage(builder.Configuration);
 builder.Services.AddReservePostingHangfire(connectionString);
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<ClaimsDbContext>(name: "sql-server", failureStatus: HealthStatus.Unhealthy);

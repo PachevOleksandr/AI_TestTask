@@ -10,6 +10,31 @@ namespace ClaimsModule.API.Controllers;
 [Route("api/claims")]
 public sealed class ClaimsController(ISender sender) : ControllerBase
 {
+    [HttpPost("{id:guid}/documents")]
+    [RequestSizeLimit(52 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 52 * 1024 * 1024)]
+    public async Task<IActionResult> UploadDocument(Guid id, IFormFile file, [FromForm] string? documentType,
+        CancellationToken cancellationToken)
+    {
+        if (file is null) return BadRequest();
+        await using var stream = file.OpenReadStream();
+        var result = await sender.Send(new UploadClaimDocumentCommand(
+            id, stream, file.FileName, file.ContentType, file.Length, documentType), cancellationToken);
+        return Created($"/api/claims/{id}/documents/{result.Id}", result);
+    }
+
+    [HttpGet("{id:guid}/documents")]
+    public async Task<IActionResult> ListDocuments(Guid id, CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new ListClaimDocumentsQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/documents/{documentId:guid}")]
+    public async Task<IActionResult> DownloadDocument(Guid id, Guid documentId, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetClaimDocumentQuery(id, documentId), cancellationToken);
+        if (result.DownloadUrl is not null) return Redirect(result.DownloadUrl);
+        return File(result.Content!, result.Metadata.ContentType, result.Metadata.FileName, enableRangeProcessing: true);
+    }
+
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] int page = 1,

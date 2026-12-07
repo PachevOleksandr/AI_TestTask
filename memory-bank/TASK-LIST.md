@@ -121,12 +121,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T11 — Implement document storage and authorized download vertical slice
 
-**Status:** TODO  
+**Status:** DONE
 **Scope:** Implement `IStorageService`, Azure Blob, Azurite-backed local development (start with the command in `SECRETS-AND-LOCAL-DEV.md`), and local filesystem providers, upload validation, metadata/audit persistence, compensation on SQL failure, Azure SAS generation, and authorized local download endpoint.
 
 **Acceptance:** Allow only listed MIME types and files up to 50 MB; sanitize filename/storage path; persist metadata and upload audit; local development stores/retrieves through Azurite; Azure download returns one-hour SAS without proxying bytes; local filesystem fallback download checks organisation/claim access and upload root is not public.
 **Traceability:** DOC-01–06, API-08/12, DEC-06, AUD-03/04; AT-13–14.
 **Dependencies:** T01, T03–04, T05.
+
+**Completion note:** Added multipart upload with MIME/extension and 50 MB validation, tenant-scoped metadata/audit persistence with storage compensation, Azure Blob storage with a private container and one-hour read SAS (shared-key SAS for Azurite, user-delegation SAS for managed identity), and a root-confined local filesystem provider. Claim document listing returns direct SAS URLs for Azure and authenticated API download URLs for local storage. Azurite runtime integration remains to be verified in T15.
 
 ### T12 — Implement Angular application foundation and shared API/auth experience
 

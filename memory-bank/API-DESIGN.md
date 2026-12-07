@@ -30,8 +30,9 @@ Target REST/JSON API based on the assessment and architect review. The API proje
 | `POST /api/claims/{id}/reserves/{reserveId}/reject` | Reject a pending transaction with reason | `RejectReserveCommand` |
 | `POST /api/claims/{id}/reserves/{reserveId}/retract` | Retract a pending transaction as its submitter | `RetractReserveCommand` |
 | `PUT /api/claims/{id}/reserve-override` | Set a manager aggregate-limit override with reason | `SetReserveOverrideCommand` |
-| `POST /api/claims/{id}/documents` | Multipart upload and metadata creation | `UploadClaimDocumentCommand` |
-| `GET /api/claims/{id}/documents` | List claim documents and download URLs | `ListClaimDocumentsQuery` |
+| `POST /api/claims/{id}/documents` | Multipart upload (`file`, optional `documentType`); returns metadata | `UploadClaimDocumentCommand` |
+| `GET /api/claims/{id}/documents` | List claim documents with Azure SAS or local authorized download URLs | `ListClaimDocumentsQuery` |
+| `GET /api/claims/{id}/documents/{documentId}` | Redirects to one-hour Azure read SAS or streams authorized local file | `GetClaimDocumentQuery` |
 | `GET /api/policies/search` | Search seeded policies by policy number/client name | `SearchPoliciesQuery` |
 | `GET /api/policies/{id}/coverage` | Read policy coverages for FNOL | `GetPolicyCoverageQuery` |
 | Cause-code/status reference endpoints | Read active causes and available transitions | `ListCauseOfLossCodesQuery`, `GetValidStatusTransitionsQuery` |

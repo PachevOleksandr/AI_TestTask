@@ -136,3 +136,12 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Coverage:** Tests verify simulated journal accounts/amount/job ID, duplicate posting replay, mismatch rejection, one final-failure audit, ten-retry configuration, SLA stale boundary, fresh/closed exclusions, unchanged claim status, 24-hour rolling deduplication, and cross-organisation processing.
 - **Assumption:** The assessment specifies retries but not a count; implementation uses Hangfire's documented standard 10 automatic retries.
 - **Limit:** Posting and SLA handler behavior is tested directly with EF InMemory; startup/storage are verified against local SQL Server. Concurrent SQL Server job execution and failure-retry exhaustion through a live Hangfire worker remain T15 integration checks.
+
+
+## 2026-12-07 — T11 document storage and authorized downloads
+
+- **Full tests:** From ackend/, dotnet test ClaimsModule.sln — passed, 132 passed, 0 failed, 0 skipped.
+- **Build:** Included in dotnet test; all backend and test projects built successfully with no warnings or errors.
+- **Model consistency:** dotnet ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API — no pending model changes; T11 reuses the existing document metadata table.
+- **Coverage:** Tests verify the MIME/extension allowlist, 50 MB limit, path/name rejection, and local filesystem storage containment/readback.
+- **Limit:** Azure Blob/Azurite runtime upload, SAS redirect, and SQL-failure compensation were not exercised end to end; retain these as T15 integration checks. Azurite configuration keys are documented in SECRETS-AND-LOCAL-DEV.md; local settings remain untracked and were not printed.
