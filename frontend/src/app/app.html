@@ -1,0 +1,67 @@
+<header class="topbar">
+  <a class="brand" routerLink="/" aria-label="Northstar Claims home">
+    <span class="brand-mark" aria-hidden="true">N</span>
+    <span>Northstar <strong>Claims</strong></span>
+  </a>
+
+  <span class="toolbar-spacer"></span>
+
+  @if (auth.session(); as session) {
+    <div class="signed-in" aria-label="Signed-in user context">
+      <span class="user-dot" aria-hidden="true"></span>
+      <span class="user-label"
+        >{{ session.role }} <small>· {{ session.userId | slice: 0 : 8 }}</small></span
+      >
+    </div>
+  }
+
+  <div class="role-controls">
+    <label class="role-select">
+      <span>Test role</span>
+      <select [formControl]="roleControl" aria-label="Choose a mock role">
+        <option value="handler">Claims handler</option>
+        <option value="supervisor">Claims supervisor</option>
+        <option value="manager">Claims manager</option>
+      </select>
+    </label>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="switchRole()"
+      [disabled]="auth.isSwitching()"
+    >
+      @if (auth.isSwitching()) {
+        Signing in…
+      } @else if (auth.session()) {
+        Switch role
+      } @else {
+        Sign in
+      }
+    </button>
+    @if (auth.session()) {
+      <button mat-button class="sign-out" type="button" (click)="signOut()">Sign out</button>
+    }
+  </div>
+</header>
+
+@if (pending.isPending()) {
+  <div class="request-progress" role="progressbar" aria-label="Request in progress"></div>
+}
+
+<div class="app-frame">
+  <aside class="side-rail" aria-label="Main navigation">
+    <p class="rail-label">WORKSPACE</p>
+    <a class="rail-link active" routerLink="/" aria-current="page">
+      <span class="rail-marker" aria-hidden="true"></span>
+      <span>Overview</span>
+    </a>
+    <div class="rail-footer">
+      <span class="environment-tag">ASSESSMENT ENVIRONMENT</span>
+    </div>
+  </aside>
+
+  <main id="main-content" class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

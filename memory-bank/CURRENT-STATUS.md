@@ -13,7 +13,7 @@
 
 ### Implementation status
 
-Backend foundation and T01–T11 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, lifecycle transitions, reserve submission/decisions, durable reserve posting, simulated GL outcomes, SLA monitoring, and document handling are available. Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current EF migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
+Backend foundation and T01–T12 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, lifecycle transitions, reserve submission/decisions, durable reserve posting, simulated GL outcomes, SLA monitoring, document handling, and the Angular application foundation/auth experience are available. Claims dashboard, FNOL, and claim detail UI remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current EF migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
 
 The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and EF migrations have been applied to the configured local database. T02 domain rule coverage, T03 mock JWT authentication/authorization, T04 error/correlation/idempotency contracts, T05 FNOL/reference endpoints, T06 claim reads/warning acknowledgement, and T07 party/lifecycle endpoints are complete. T05 removed the cause-code FK so invalid codes can be retained as Critical issues on Draft claims.
 
@@ -36,4 +36,4 @@ The backend now lives under `backend/`. T01 persistence work is complete: curren
 
 ### Next implementation work
 
-Continue with T12 Angular foundation, then remaining UI features and delivery verification using the architecture and traceability docs above. Verify the Azurite storage integration in T15.
+Continue with T13 dashboard and FNOL UI, then T14 claim detail UI and T15 delivery verification. Verify the Azurite storage integration in T15.

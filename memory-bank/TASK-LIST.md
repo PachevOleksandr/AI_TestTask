@@ -132,10 +132,11 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T12 — Implement Angular application foundation and shared API/auth experience
 
-**Status:** TODO  
+**Status:** DONE
 **Scope:** Create Angular 18+ application, Angular Material theme, lazy routes, typed API services, mock auth role/user context, Bearer interceptor, error/snackbar handling, and shared loading/disabled states.
 
 **Acceptance:** Frontend builds and routes lazily; API calls use typed services and auth interceptor; signed-in user/role is visible; API errors and pending states are consistently presented; responsive baseline supports 1280px+.
+**Completion note:** Added an Angular 22 standalone shell with a lazy workspace route, Angular Material button/snackbar theme, typed API client, Development mock-role session flow, tab-scoped Bearer token storage/interceptor, API error snackbar, shared pending indicator, and reactive role control. Vitest verifies role-token/session behavior and API-only token attachment. Node 22.22.3 is required by Angular 22; the project pins it in `.nvmrc`.
 **Traceability:** UI-08/09, ROLE-06, X-01; AT-15–17.
 **Dependencies:** T03–06 API contracts.
 
@@ -185,7 +186,7 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ## Assumptions and open planning items
 
-- Task statuses are all TODO as requested; implementation progress should be reconciled against `CURRENT-STATUS.md` when work starts.
+- Task statuses reflect current implementation progress; reconcile them against `CURRENT-STATUS.md` when starting new work.
 - Hangfire outbox is not mandated. T09 requires an explicit documented choice before implementation.
 - AutoMapper license configuration must be supplied through user secrets/environment; no credential belongs in this backlog or source control.
 - Exact live deployment environment, URL ownership, and credentials are delivery inputs; deployment task includes provisioning but does not embed secrets in repository files.
