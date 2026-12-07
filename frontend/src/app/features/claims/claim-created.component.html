@@ -1,28 +1,84 @@
-<section class="claim-view" aria-labelledby="page-title">
-  @if (loading()) {
-    <div class="state-panel" role="status" aria-busy="true">
-      <span class="loading-mark" aria-hidden="true"></span>
-      <p>Loading claim details…</p>
-    </div>
-  } @else if (claim(); as item) {
-    <p class="eyebrow">CLAIM CREATED</p>
-    <div class="success-mark" aria-hidden="true">✓</div>
-    <h1 id="page-title">{{ item.claimNumber }}</h1>
-    <p class="lead">Your first notice of loss has been recorded.</p>
-    <dl class="summary">
-      <div><dt>Status</dt><dd>{{ item.status }}</dd></div>
-      <div><dt>Loss date</dt><dd>{{ item.lossEvent.lossDate | date:'mediumDate':'UTC' }}</dd></div>
-      <div><dt>Cause of loss</dt><dd>{{ item.lossEvent.causeOfLossCode }}</dd></div>
-      @if (item.policy) {
-        <div><dt>Policy</dt><dd>{{ item.policy.policyNumber }} · {{ item.policy.clientName }}</dd></div>
-      }
-    </dl>
-    <p class="detail-note">This claim is saved as a draft. Review warnings and claim information before moving it forward.</p>
-    <a mat-flat-button color="primary" routerLink="/">Return to claims</a>
-  } @else {
-    <p class="eyebrow">CLAIM DETAILS</p>
-    <h1 id="page-title">{{ submittedClaimNumber() || 'Claim unavailable' }}</h1>
-    <p class="lead">{{ unavailable() ? 'The claim was submitted, but its latest details could not be loaded.' : 'No claim was found for this address.' }}</p>
-    <a mat-button routerLink="/">Return to claims</a>
-  }
-</section>
+@if (loading()) {
+  <div class="state-panel" role="status" aria-busy="true"><span class="loading-mark" aria-hidden="true"></span><p>Loading claim details...</p></div>
+} @else if (failed() || !claim()) {
+  <section class="state-panel error-state" role="alert"><h1>Claim unavailable</h1>@if (submittedClaimNumber()) { <p>Claim {{ submittedClaimNumber() }} was submitted, but its latest details could not be loaded.</p> } @else { <p>The claim could not be loaded. It may have been removed or your session may have expired.</p> }<button mat-flat-button color="primary" type="button" (click)="retryLoad()">Try again</button><a mat-button routerLink="/">Return to claims</a></section>
+} @else {
+  <section class="claim-page" aria-labelledby="claim-heading">
+    <a class="back-link" routerLink="/">← Claims</a>
+    <header class="claim-header">
+      <div><p class="eyebrow">CLAIM DETAILS</p><h1 id="claim-heading">{{ claim()!.claimNumber }}</h1><p class="claim-subtitle">{{ claim()!.policy?.clientName ?? 'Unknown policy' }} · Loss date {{ claim()!.lossEvent.lossDate | date:'mediumDate':'UTC' }}</p></div>
+      <div class="status-block"><span class="status-label">{{ statusLabel(claim()!.status) }}</span><span class="claim-caption">{{ claim()!.policy?.policyNumber ?? 'No policy linked' }}</span></div>
+    </header>
+
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (operationError()) { <p class="operation-error" role="alert">{{ operationError() }}</p> }
+    @if (transitions()?.validNextStatuses?.length) {
+      <section class="next-actions" aria-label="Available status transitions"><strong>Next action</strong>
+        @for (status of transitions()!.validNextStatuses; track status) { <button mat-stroked-button type="button" [disabled]="saving()" (click)="beginTransition(status)">{{ statusLabel(status) }}</button> }
+      </section>
+    }
+
+    <section class="tab-shell"><div class="tab-list" role="tablist" aria-label="Claim detail sections">@for (label of ['Overview', 'Parties', 'Reserves', 'Documents', 'Audit log']; track label; let index = $index) { <button type="button" role="tab" [id]="'claim-tab-' + index" [attr.aria-selected]="activeTab() === index" [attr.aria-controls]="'claim-panel-' + index" [tabindex]="activeTab() === index ? 0 : -1" (click)="activeTab.set(index)" (keydown)="onTabKeydown($event, index)">{{ label }}</button> }</div>
+      @if (activeTab() === 0) { <section id="claim-panel-0" class="tab-content overview-grid" role="tabpanel" aria-labelledby="claim-tab-0">
+
+          <section class="content-card"><h2>Loss information</h2><dl class="detail-grid"><div><dt>Loss date</dt><dd>{{ claim()!.lossEvent.lossDate | date:'longDate':'UTC' }}</dd></div><div><dt>Cause of loss</dt><dd>{{ claim()!.lossEvent.causeOfLossCode }}</dd></div><div><dt>Location</dt><dd>{{ claim()!.lossEvent.lossLocation || 'Not provided' }}</dd></div><div><dt>Estimated loss</dt><dd>{{ claim()!.lossEvent.estimatedLossAmount === null ? 'Not provided' : (claim()!.lossEvent.estimatedLossAmount | currency) }}</dd></div></dl><p class="description">{{ claim()!.lossEvent.description }}</p></section>
+          <section class="content-card"><h2>Policy</h2>@if (claim()!.policy) { <p class="large-value">{{ claim()!.policy!.policyNumber }}</p><p>{{ claim()!.policy!.clientName }}</p><span class="muted">{{ claim()!.policy!.status }}</span> } @else { <p class="muted">No policy is linked to this claim.</p> }</section>
+          <section class="content-card"><h2>Reserve position</h2><p class="large-value">{{ claim()!.totalReserves | currency }}</p><p class="muted">Approved current balance</p><button mat-button type="button" (click)="activeTab.set(2)">View reserve activity</button></section>
+          <section class="content-card"><h2>People and risks</h2><p>{{ claim()!.parties.length }} {{ claim()!.parties.length === 1 ? 'party' : 'parties' }} · {{ claim()!.riskObjects.length }} {{ claim()!.riskObjects.length === 1 ? 'risk object' : 'risk objects' }}</p><p class="muted">Assigned handler: {{ claim()!.assignedHandlerId ?? 'Unassigned' }}</p>@if (claim()!.riskObjects.length) { <ul class="risk-list">@for (risk of claim()!.riskObjects; track risk.id) { <li><strong>{{ risk.assetType }}</strong><span>{{ risk.description }}</span>@if (risk.assetReference) { <small>{{ risk.assetReference }}</small> }</li> }</ul> }</section>
+          @if (claim()!.validationIssues.length) { <section class="content-card issue-card"><h2>Validation issues</h2><ul class="issue-list">@for (issue of claim()!.validationIssues; track issue.id) { <li><div><span class="issue-severity" [class.critical]="issue.severity === 'Critical'">{{ issue.severity }}</span><strong>{{ issue.code }}</strong><p>{{ issue.message }}</p>@if (issue.acknowledgedAt) { <small>Acknowledged {{ issue.acknowledgedAt | date:'medium' }}</small> }</div>@if (issue.severity === 'Warning' && !issue.acknowledgedAt) { <button mat-button type="button" [disabled]="saving()" (click)="acknowledge(issue.id)">Acknowledge</button> }</li> }</ul></section> }
+          <section class="content-card recent-audit"><h2>Recent activity</h2>@if (claim()!.recentAudit.length) { <ol class="timeline">@for (event of claim()!.recentAudit; track event.id) { <li><div><strong>{{ event.eventType }}</strong><p>{{ event.description }}</p><small>{{ event.createdAt | date:'medium' }}</small></div></li> }</ol> } @else { <p class="muted">No activity recorded yet.</p> }<button mat-button type="button" (click)="activeTab.set(4)">View audit log</button></section>
+        </section> }
+
+      @if (activeTab() === 1) { <section id="claim-panel-1" class="tab-content" role="tabpanel" aria-labelledby="claim-tab-1"><section class="content-card"><div class="section-heading"><div><h2>Claim parties</h2><p class="muted">People and organizations associated with this loss.</p></div><span>{{ claim()!.parties.length }} total</span></div>
+          @if (claim()!.parties.length) { <div class="table-scroll"><table><thead><tr><th>Role</th><th>Name</th><th>Type</th><th>Contact</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>@for (party of claim()!.parties; track party.id) { <tr><td>{{ party.role }}</td><td>{{ party.partyType === 'Company' ? party.companyName : party.firstName + ' ' + party.lastName }}</td><td>{{ party.partyType }}</td><td>{{ party.email || party.phone || '—' }}</td><td><button mat-button type="button" [disabled]="saving()" (click)="removeParty(party.id)">Remove</button></td></tr> }</tbody></table></div> } @else { <p class="empty-note">No parties recorded.</p> }
+        </section>
+        <section class="content-card"><h2>Add a party</h2><form [formGroup]="partyForm" (ngSubmit)="addParty()" class="form-grid">
+          <label><span>Role</span><select formControlName="role"><option>Claimant</option><option>Insured</option><option>ThirdParty</option><option>Witness</option><option>Attorney</option></select></label>
+          <label><span>Type</span><select formControlName="partyType"><option>Person</option><option>Company</option></select></label>
+          @if (partyForm.controls.partyType.value === 'Person') { <label><span>First name</span><input formControlName="firstName" autocomplete="given-name"></label><label><span>Last name</span><input formControlName="lastName" autocomplete="family-name"></label> } @else { <label class="wide"><span>Company name</span><input formControlName="companyName" autocomplete="organization"></label> }
+          <label><span>Email</span><input type="email" formControlName="email" autocomplete="email"></label><label><span>Phone</span><input type="tel" formControlName="phone" autocomplete="tel"></label>
+          @if (!partyIdentityValid() && partyForm.touched) { <p class="operation-error wide">Enter a first and last name, or a company name.</p> }
+          <div class="wide form-submit"><button mat-flat-button color="primary" type="submit" [disabled]="saving()">Add party</button></div>
+        </form></section></section> }
+
+      @if (activeTab() === 2) { <section id="claim-panel-2" class="tab-content" role="tabpanel" aria-labelledby="claim-tab-2"><section class="content-card"><div class="section-heading"><div><h2>Reserve balances</h2><p class="muted">Approved balances and amounts awaiting a decision.</p></div><strong class="large-value">{{ reserves()?.approvedTotal ?? claim()!.totalReserves | currency }}</strong></div>
+          @if (reserves()?.components?.length) { <div class="table-scroll"><table><thead><tr><th>Component</th><th>Current balance</th><th>Pending amount</th></tr></thead><tbody>@for (component of reserves()!.components; track component.componentType) { <tr><td>{{ component.componentType }}</td><td>{{ component.currentBalance | currency }}</td><td>{{ component.pendingAmount | currency }}</td></tr> }</tbody></table></div> } @else { <p class="empty-note">No reserve transactions yet.</p> }
+          @if (reserves()?.overrideEnabled) { <p class="notice">Manager aggregate override enabled: {{ reserves()?.overrideReason }}</p> }
+        </section>
+        @if (auth.role() === 'manager' && !reserves()?.overrideEnabled) { <section class="content-card"><h2>Aggregate limit override</h2><p class="muted">Enable only when the approved aggregate needs to exceed $10,000,000.</p><form (ngSubmit)="setReserveOverride()" class="inline-form"><label class="grow"><span>Override reason</span><input [formControl]="aggregateOverrideReason" placeholder="Document the reason"></label><button mat-stroked-button type="submit" [disabled]="saving()">Set override</button></form></section> }
+        <section class="content-card"><h2>Submit a reserve transaction</h2>@if (!claim()!.policy) { <p class="warning-note">A linked policy is required before reserve creation.</p> }<form [formGroup]="reserveForm" (ngSubmit)="submitReserve()" class="form-grid"><label><span>Component</span><select formControlName="componentType">@for (component of reserveComponents; track component) { <option [value]="component">{{ component }}</option> }</select></label><label><span>Amount</span><input type="number" step="0.01" formControlName="amount" placeholder="0.00"></label><label class="wide"><span>Reason</span><textarea rows="2" formControlName="reason"></textarea></label><div class="wide form-submit"><button mat-flat-button color="primary" type="submit" [disabled]="saving() || !claim()!.policy">Submit reserve</button></div></form></section>
+        <section class="content-card"><div class="section-heading"><div><h2>Transactions</h2><p class="muted">Current decision and simulated GL status.</p></div></div>
+          @if (reserves()?.transactions?.length) { <div class="transaction-list">@for (transaction of reserves()!.transactions; track transaction.reserveId) { <article class="transaction-card"><div class="transaction-heading"><div><strong>{{ transaction.componentType }}</strong><span>{{ transaction.amount | currency }}</span></div><div class="badges"><span class="status-label">{{ transaction.status }}</span><span class="posting-status" [class.failed]="transaction.postingStatus === 'Failed'">GL {{ transaction.postingStatus }}</span></div></div><p>{{ transaction.reason }}</p><dl class="transaction-meta"><div><dt>Submitted</dt><dd>{{ transaction.submittedAt | date:'medium' }} · {{ transaction.submittedBy }}</dd></div><div><dt>Approved by</dt><dd>{{ transaction.approvedBy ?? '—' }}</dd></div><div><dt>GL job</dt><dd>{{ transaction.postingJobId ?? '—' }}</dd></div></dl>
+            @if (transaction.status === 'PendingApproval' && canDecide(transaction)) { <div class="decision-actions"><label><span>Rejection reason</span><input [formControl]="rejectionReason(transaction.reserveId)" placeholder="Required to reject"></label><button mat-stroked-button type="button" [disabled]="saving()" (click)="approveReserve(transaction)">Approve</button><button mat-button type="button" [disabled]="saving()" (click)="rejectReserve(transaction)">Reject</button></div> }
+            @if (canRetract(transaction)) { <button mat-button type="button" [disabled]="saving()" (click)="retractReserve(transaction)">Retract request</button> }
+            @if (transaction.postingStatus === 'Failed') { <button mat-stroked-button type="button" [disabled]="saving()" (click)="retryPosting(transaction)">Retry GL posting</button> }
+          </article> }</div> } @else { <p class="empty-note">No reserve transactions recorded.</p> }
+        </section>
+        <section class="content-card"><div class="section-heading"><div><h2>Reserve history</h2><p class="muted">Immutable reserve decision and posting events.</p></div><span>{{ reserveHistory()?.totalCount ?? 0 }} events</span></div>
+          @if (reserveHistory()?.items?.length) { <div class="table-scroll"><table><thead><tr><th>Date</th><th>Component</th><th>Change</th><th>Status</th><th>Changed by</th><th>GL</th></tr></thead><tbody>@for (entry of reserveHistory()!.items; track entry.id) { <tr><td>{{ entry.createdAt | date:'medium' }}</td><td>{{ entry.componentType }}</td><td>{{ entry.amount | currency }}</td><td>{{ entry.status }}</td><td>{{ entry.changedBy }}</td><td>{{ entry.postingStatus }}</td></tr> }</tbody></table></div><nav class="pager" aria-label="Reserve history pages"><span>Page {{ reserveHistoryPage() }} of {{ totalPages(reserveHistory()!.totalCount, reserveHistory()!.pageSize) }}</span><button mat-button type="button" [disabled]="reserveHistoryPage() <= 1" (click)="pageReserveHistory(reserveHistoryPage() - 1)">Previous</button><button mat-button type="button" [disabled]="reserveHistoryPage() >= totalPages(reserveHistory()!.totalCount, reserveHistory()!.pageSize)" (click)="pageReserveHistory(reserveHistoryPage() + 1)">Next</button></nav> } @else { <p class="empty-note">No reserve history yet.</p> }
+        </section></section> }
+
+      @if (activeTab() === 3) { <section id="claim-panel-3" class="tab-content" role="tabpanel" aria-labelledby="claim-tab-3"><section class="content-card"><h2>Claim documents</h2><p class="muted">Allowed formats: PDF, JPEG, PNG, DOCX, XLSX, TXT, CSV. Maximum size 50 MB.</p>
+          <form class="upload-form" (ngSubmit)="uploadDocument()"><label class="file-field"><span>Choose a file</span><input type="file" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.txt,.csv"></label><label><span>Document type <small>Optional</small></span><input [formControl]="documentType" maxlength="50" placeholder="e.g. Police report"></label><button mat-flat-button color="primary" type="submit" [disabled]="!selectedFile() || uploading()">{{ uploading() ? 'Uploading...' : 'Upload document' }}</button></form>
+          @if (uploading()) { <div class="upload-progress" role="progressbar" aria-label="Document upload progress" [attr.aria-valuenow]="uploadProgress()" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="uploadProgress()"></span></div><p class="muted">{{ uploadProgress() }}% uploaded</p> }
+          @if (documents().length) { <div class="table-scroll"><table><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th></tr></thead><tbody>@for (doc of documents(); track doc.id) { <tr><td><strong>{{ doc.fileName }}</strong><small class="block muted">{{ doc.contentType }}</small></td><td>{{ doc.documentType || '—' }}</td><td>{{ doc.fileSizeBytes / 1024 | number:'1.0-0' }} KB</td><td><button mat-button type="button" (click)="openDocument(doc)">Open</button></td></tr> }</tbody></table></div> } @else { <p class="empty-note">No documents uploaded.</p> }
+        </section></section> }
+
+      @if (activeTab() === 4) { <section id="claim-panel-4" class="tab-content" role="tabpanel" aria-labelledby="claim-tab-4"><section class="content-card"><div class="section-heading"><div><h2>Audit log</h2><p class="muted">Read-only record of claim activity, newest first.</p></div><span>{{ audit()?.totalCount ?? 0 }} events</span></div>
+          @if (audit()?.items?.length) { <ol class="audit-list">@for (event of audit()!.items; track event.id) { <li><div class="audit-topline"><strong>{{ event.eventType }}</strong><time [attr.datetime]="event.createdAt">{{ event.createdAt | date:'medium' }}</time></div><p>{{ event.description }}</p>@if (event.triggeredBy) { <small>Actor {{ event.triggeredBy }}</small> }@if (event.relatedEntityId) { <small> · Related record {{ event.relatedEntityId }}</small> }@if (event.oldValues || event.newValues) { <details><summary>Change details</summary><pre>{{ event.oldValues || '—' }} → {{ event.newValues || '—' }}</pre></details> }</li> }</ol><nav class="pager" aria-label="Audit pages"><span>Page {{ auditPage() }} of {{ totalPages(audit()!.totalCount, audit()!.pageSize) }}</span><button mat-button type="button" [disabled]="auditPage() <= 1" (click)="pageAudit(auditPage() - 1)">Previous</button><button mat-button type="button" [disabled]="auditPage() >= totalPages(audit()!.totalCount, audit()!.pageSize)" (click)="pageAudit(auditPage() + 1)">Next</button></nav> } @else { <p class="empty-note">No audit events recorded.</p> }
+        </section></section> }
+    </section>
+  </section>
+}
+
+@if (statusDialog()) {
+  <div class="dialog-backdrop" (click)="cancelTransition()">
+    <section class="transition-dialog" role="dialog" aria-modal="true" aria-labelledby="transition-title" (click)="$event.stopPropagation()" (keydown.escape)="cancelTransition()">
+      <p class="eyebrow">CLAIM WORKFLOW</p><h2 id="transition-title">Change status to {{ statusLabel(transitionTarget()!) }}</h2><p class="muted">The server will validate all workflow rules before saving this change.</p>
+      @if (needsReasonCode()) { <label><span>Reason code <b>*</b></span><input [formControl]="transitionForm.controls.reasonCode" placeholder="Enter a reason code"></label> }
+      @if (needsLiabilityConfirmation()) { <label class="check-row"><input type="checkbox" [formControl]="transitionForm.controls.liabilityDetermined"> Liability has been determined.</label> }
+      @if (needsReserveConfirmation()) { <label class="check-row"><input type="checkbox" [formControl]="transitionForm.controls.confirmOpenReserves"> I confirm this claim will close with a positive reserve balance.</label><label><span>Justification note <b>*</b></span><textarea rows="3" [formControl]="transitionForm.controls.justificationNote"></textarea></label> }
+      <div class="dialog-actions"><button mat-button type="button" (click)="cancelTransition()">Cancel</button><button mat-flat-button color="primary" type="button" [disabled]="!canSubmitTransition()" (click)="submitTransition()">Confirm status change</button></div>
+    </section>
+  </div>
+}

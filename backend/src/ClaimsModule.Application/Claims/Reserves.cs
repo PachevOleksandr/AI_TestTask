@@ -10,6 +10,8 @@ public sealed record CreateReserveCommand(Guid ClaimId, string ComponentType, de
 public sealed record ApproveReserveCommand(Guid ClaimId, Guid ReserveId) : IRequest<ReserveCommandResult>;
 public sealed record RejectReserveCommand(Guid ClaimId, Guid ReserveId, string Reason) : IRequest<ReserveCommandResult>;
 public sealed record RetractReserveCommand(Guid ClaimId, Guid ReserveId) : IRequest<ReserveCommandResult>;
+public sealed record RetryReservePostingCommand(Guid ClaimId, Guid ReserveId) : IRequest<ReservePostingRetryResult>;
+public sealed record ReservePostingRetryResult(Guid ClaimId, Guid ReserveId, string PostingStatus);
 public sealed record SetReserveOverrideCommand(Guid ClaimId, string Reason) : IRequest<ReserveOverrideResult>;
 public sealed record ListReservesQuery(Guid ClaimId) : IRequest<ReserveListDto?>;
 public sealed record GetReserveHistoryQuery(Guid ClaimId, int Page = 1, int PageSize = 20)
@@ -106,6 +108,29 @@ public sealed class RetractReserveCommandValidator : AbstractValidator<RetractRe
     {
         RuleFor(command => command.ClaimId).NotEmpty();
         RuleFor(command => command.ReserveId).NotEmpty();
+    }
+}
+
+public sealed class RetryReservePostingCommandValidator : AbstractValidator<RetryReservePostingCommand>
+{
+    public RetryReservePostingCommandValidator()
+    {
+        RuleFor(command => command.ClaimId).NotEmpty();
+        RuleFor(command => command.ReserveId).NotEmpty();
+    }
+}
+
+public sealed class RetryReservePostingHandler(
+    IReservePostingOutboxStore outboxStore,
+    ICurrentUser currentUser,
+    TimeProvider timeProvider) : IRequestHandler<RetryReservePostingCommand, ReservePostingRetryResult>
+{
+    public async Task<ReservePostingRetryResult> Handle(
+        RetryReservePostingCommand request, CancellationToken cancellationToken)
+    {
+        await outboxStore.RetryFailedPostingAsync(
+            request.ClaimId, request.ReserveId, currentUser.UserId, timeProvider.GetUtcNow(), cancellationToken);
+        return new ReservePostingRetryResult(request.ClaimId, request.ReserveId, "Pending");
     }
 }
 

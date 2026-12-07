@@ -153,12 +153,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T14 — Implement claim detail, lifecycle, reserves, documents, and audit UI
 
-**Status:** TODO  
+**Status:** DONE
 **Scope:** Build claim detail tabs and connect status actions, party management, reserve balances/history/role-gated actions, document upload/download, and paginated audit display.
 
 **Acceptance:** Tabs show required data; valid statuses/actions reflect server permissions; reserve actions are role/submitter gated in UI while enforced by API; GL retry is available for failed posting; document flows support Azure/local links; audit is reverse chronological and read-only.
 **Traceability:** UI-05–07, API-04–09; AT-15–16.
 **Dependencies:** T07–12.
+
+**Completion note:** Implemented the five claim tabs, lifecycle transition confirmation, party updates, reserve balances/decisions/history, multipart document upload and authorized downloads, and paginated audit. Added an authorized retry operation that requeues the failed posting through its existing outbox entry with the original idempotency key and retry audit event.
 
 ### T15 — Complete assessment acceptance coverage and resolve defects
 

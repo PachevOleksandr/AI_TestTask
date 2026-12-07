@@ -55,6 +55,10 @@ public sealed class ReservesController(ISender sender) : ControllerBase
     public async Task<IActionResult> Retract(Guid claimId, Guid reserveId, CancellationToken cancellationToken) =>
         Ok(await sender.Send(new RetractReserveCommand(claimId, reserveId), cancellationToken));
 
+    [HttpPost("reserves/{reserveId:guid}/retry-posting")]
+    public async Task<IActionResult> RetryPosting(Guid claimId, Guid reserveId, CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new RetryReservePostingCommand(claimId, reserveId), cancellationToken));
+
     [HttpPut("reserve-override")]
     [Authorize(Policy = "Manager")]
     public async Task<IActionResult> SetOverride(

@@ -19,6 +19,8 @@ public interface IReservePostingOutboxStore
     Task MarkFailedAsync(
         Guid outboxId, string errorCode, DateTimeOffset nextAttemptAt, DateTimeOffset now,
         CancellationToken cancellationToken);
+    Task RetryFailedPostingAsync(
+        Guid claimId, Guid reserveId, Guid actorId, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 public interface IReservePostingJobQueue

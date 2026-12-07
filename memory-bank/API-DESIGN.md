@@ -29,6 +29,7 @@ Target REST/JSON API based on the assessment and architect review. The API proje
 | `POST /api/claims/{id}/reserves/{reserveId}/approve` | Approve a pending reserve transaction | `ApproveReserveCommand` |
 | `POST /api/claims/{id}/reserves/{reserveId}/reject` | Reject a pending transaction with reason | `RejectReserveCommand` |
 | `POST /api/claims/{id}/reserves/{reserveId}/retract` | Retract a pending transaction as its submitter | `RetractReserveCommand` |
+| `POST /api/claims/{id}/reserves/{reserveId}/retry-posting` | Reschedule a failed approved posting through its existing outbox record and stable idempotency key | `RetryReservePostingCommand` |
 | `PUT /api/claims/{id}/reserve-override` | Set a manager aggregate-limit override with reason | `SetReserveOverrideCommand` |
 | `POST /api/claims/{id}/documents` | Multipart upload (`file`, optional `documentType`); returns metadata | `UploadClaimDocumentCommand` |
 | `GET /api/claims/{id}/documents` | List claim documents with Azure SAS or local authorized download URLs | `ListClaimDocumentsQuery` |

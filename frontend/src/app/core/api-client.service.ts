@@ -16,6 +16,28 @@ export class ApiClientService {
     return this.http.post<TResponse>(this.url(path), body);
   }
 
+  postForm<TResponse>(path: string, body: FormData) {
+    return this.http.post<TResponse>(this.url(path), body);
+  }
+
+  postFormWithProgress<TResponse>(path: string, body: FormData) {
+    return this.http.post<TResponse>(this.url(path), body, {
+      observe: 'events', reportUploadProgress: true,
+    });
+  }
+
+  put<TResponse, TRequest = unknown>(path: string, body: TRequest) {
+    return this.http.put<TResponse>(this.url(path), body);
+  }
+
+  delete(path: string) {
+    return this.http.delete<void>(this.url(path));
+  }
+
+  getBlob(path: string) {
+    return this.http.get(this.url(path), { responseType: 'blob' });
+  }
+
   private url(path: string): string {
     return `${this.baseUrl}/${path.replace(/^\//, '')}`;
   }

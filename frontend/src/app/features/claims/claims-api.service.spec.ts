@@ -56,4 +56,37 @@ describe('ClaimsApiService', () => {
     expect(request.request.body).toEqual(payload);
     request.flush({ id: 'claim-id', claimNumber: 'CLM-2026-0000001', status: 'Draft', issues: [] });
   });
+
+  it('loads claim subresources using their documented endpoints', () => {
+    api.getStatusTransitions('claim-id').subscribe();
+    http.expectOne('/api/claims/claim-id/status-transitions').flush({ claimId: 'claim-id', currentStatus: 'Open', validNextStatuses: ['UnderInvestigation'] });
+    api.listReserves('claim-id').subscribe();
+    http.expectOne('/api/claims/claim-id/reserves').flush({ claimId: 'claim-id', approvedTotal: 0, overrideEnabled: false, overrideReason: null, components: [], transactions: [] });
+    api.getReserveHistory('claim-id', 2).subscribe();
+    const history = http.expectOne('/api/claims/claim-id/reserves/history?page=2&pageSize=20');
+    expect(history.request.method).toBe('GET');
+    history.flush({ items: [], page: 2, pageSize: 20, totalCount: 0 });
+    api.getAudit('claim-id', 3).subscribe();
+    const audit = http.expectOne('/api/claims/claim-id/audit?page=3&pageSize=20');
+    audit.flush({ items: [], page: 3, pageSize: 20, totalCount: 0 });
+  });
+
+  it('sends party and reserve actions to the claim-scoped API routes', () => {
+    api.addParty('claim-id', { role: 'Claimant', partyType: 'Person', firstName: 'A', lastName: 'B', companyName: null, email: null, phone: null }).subscribe();
+    const party = http.expectOne('/api/claims/claim-id/parties');
+    expect(party.request.method).toBe('POST');
+    party.flush({ id: 'party-id' });
+    api.approveReserve('claim-id', 'reserve-id').subscribe();
+    const approve = http.expectOne('/api/claims/claim-id/reserves/reserve-id/approve');
+    expect(approve.request.method).toBe('POST');
+    approve.flush({ reserveId: 'reserve-id' });
+    api.transitionStatus('claim-id', { toStatus: 'UnderInvestigation' }).subscribe();
+    const transition = http.expectOne('/api/claims/claim-id/status');
+    expect(transition.request.method).toBe('PUT');
+    transition.flush({ claimId: 'claim-id', status: 'UnderInvestigation', validNextStatuses: [] });
+    api.retryPosting('claim-id', 'reserve-id').subscribe();
+    const retry = http.expectOne('/api/claims/claim-id/reserves/reserve-id/retry-posting');
+    expect(retry.request.method).toBe('POST');
+    retry.flush({ claimId: 'claim-id', reserveId: 'reserve-id', postingStatus: 'Pending' });
+  });
 });

@@ -97,3 +97,57 @@ export interface ClaimDetailSummary {
   policy: { policyNumber: string; clientName: string } | null;
   lossEvent: { lossDate: string; causeOfLossCode: string };
 }
+
+export interface ClaimDetail extends Omit<ClaimDetailSummary, 'policy' | 'lossEvent'> {
+  assignedHandlerId: string | null;
+  policy: { id: string; policyNumber: string; clientName: string; status: string } | null;
+  lossEvent: { lossDate: string; causeOfLossCode: string; description: string; lossLocation: string; estimatedLossAmount: number | null };
+  parties: ClaimParty[];
+  riskObjects: ClaimRiskObject[];
+  reserveSummary: ReserveComponentBalance[];
+  totalReserves: number;
+  documents: ClaimDocument[];
+  validationIssues: ClaimValidationIssue[];
+  recentAudit: ClaimAuditEvent[];
+}
+
+export interface ClaimParty extends CreateClaimParty { id: string }
+export interface ClaimRiskObject extends CreateClaimRiskObject { id: string }
+export interface ClaimValidationIssue {
+  id: string; code: string; severity: 'Critical' | 'Warning'; message: string; isResolved: boolean;
+  acknowledgedBy: string | null; acknowledgedAt: string | null;
+}
+export interface ClaimAuditEvent {
+  id: string; eventType: string; description: string; createdAt: string; triggeredBy: string | null;
+  relatedEntityId: string | null; oldValues: string | null; newValues: string | null; correlationId: string | null;
+}
+export interface ClaimDocument {
+  id: string; fileName: string; contentType: string; fileSizeBytes: number; documentType: string | null; downloadUrl?: string | null;
+}
+export interface PagedResultWithTotal<T> extends PagedResult<T> {}
+export interface ClaimStatusTransitions { claimId: string; currentStatus: ClaimStatus; validNextStatuses: ClaimStatus[] }
+export interface TransitionStatusRequest {
+  toStatus: ClaimStatus; reasonCode?: string; liabilityDetermined?: boolean;
+  confirmOpenReserves?: boolean; justificationNote?: string;
+}
+export interface ClaimReserveList {
+  claimId: string; approvedTotal: number; overrideEnabled: boolean; overrideReason: string | null;
+  components: ReserveComponentBalance[]; transactions: ReserveTransaction[];
+}
+export interface ReserveComponentBalance { componentType: string; currentBalance: number; pendingAmount: number }
+export interface ReserveTransaction {
+  reserveId: string; reserveComponentId: string; componentType: string; amount: number; status: string; reason: string;
+  submittedBy: string; submittedAt: string; approvedBy: string | null; approvedAt: string | null;
+  rejectionReason: string | null; postingStatus: string; postingJobId: string | null;
+}
+export interface ReserveHistoryItem extends ReserveTransaction {
+  id: string; changeSequence: number; previousAmount: number; newAmount: number; changeReason: string;
+  changedBy: string; createdAt: string;
+}
+export interface ClaimReserveHistory extends PagedResult<ReserveHistoryItem> {}
+export interface ClaimDocumentDownload extends ClaimDocument { downloadUrl: string | null }
+export interface CreatePartyRequest extends Omit<CreateClaimParty, 'companyName' | 'email' | 'phone'> {
+  companyName?: string | null; email?: string | null; phone?: string | null;
+}
+export interface CreateReserveRequest { componentType: string; amount: number; reason: string }
+export interface ReserveActionResult { reserveId: string; status: string; postingStatus: string }

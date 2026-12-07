@@ -83,6 +83,10 @@ public sealed class ReservePostingOutboxDispatcherTests
             Failed.Add((outboxId, errorCode, nextAttemptAt));
             return Task.CompletedTask;
         }
+
+        public Task RetryFailedPostingAsync(
+            Guid claimId, Guid reserveId, Guid actorId, DateTimeOffset now, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
     }
 
     private sealed class RecordingQueue : IReservePostingJobQueue

@@ -158,3 +158,12 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Production build:** `npm run build` succeeded. Dashboard, FNOL, and claim-created pages are lazy-loaded. Angular reports one component stylesheet budget warning: FNOL component styles are 5.02 kB against the 4 kB warning budget (8 kB error budget).
 - **Coverage:** API query/payload mapping; future loss dates; reserve role thresholds and recovery sign rules; party identity validation.
 - **Limit:** Browser-level interaction and API-connected end-to-end flows have not been exercised.
+
+## 2026-12-07 — T14 claim detail UI and failed posting retry
+
+- **Frontend tests:** From `frontend/`, `npm test` passed, 11 tests across 4 files.
+- **Frontend production build:** `npm run build` succeeded with 491.75 kB initial raw bundle and lazy claim-detail chunk. Component stylesheet warnings remain: FNOL 5.02 kB and claim detail 7.90 kB exceed the 4 kB warning budget but remain below the 8 kB error budget.
+- **Backend tests:** From `backend/`, `dotnet test ClaimsModule.sln --no-restore` passed, 133 tests, 0 failed, 0 skipped.
+- **Backend build:** `dotnet build ClaimsModule.sln --no-restore` succeeded with 0 warnings and 0 errors.
+- **Retry behavior:** The failed posting retry resets the existing outbox dispatch state and posting projection in one transaction, preserves the approved reserve event and original idempotency key, records `GL_POSTING_RETRY_REQUESTED`, and safely treats a repeated request while Pending as a no-op.
+- **Limit:** Browser-level interactions, live API workflow, and the Hangfire retry endpoint against SQL Server remain unverified end to end.

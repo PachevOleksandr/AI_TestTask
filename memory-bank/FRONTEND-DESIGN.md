@@ -30,3 +30,10 @@
 - **FNOL:** Three-step reactive workflow for policy and loss, parties and risk objects, and reserve/review. Policy lookup and cause lists come from backend APIs. Frontend reserve authority preview is advisory; the backend remains authoritative.
 - **Warnings:** Unknown policy, policy period mismatch, and missing risk objects are presented before submission with an acknowledgement control. Successful creation navigates to the claim summary route and carries the generated claim number.
 - **Verification:** Angular tests and production build are recorded in `TEST-RESULTS.md`; browser-level interaction remains unverified.
+
+## T14 claim detail
+
+- **Navigation:** Claim detail uses keyboard-accessible Overview, Parties, Reserves, Documents, and Audit tabs. Valid status actions come from the API and use a confirmation dialog with transition-specific inputs.
+- **Reserves:** The UI shows component balances, pending amounts, transaction history, submitter/approver, and GL status. It offers approve/reject only when the current test role meets the transaction threshold and is not the submitter; retract is limited to the submitter. The API remains authoritative.
+- **Documents and audit:** Upload uses multipart requests and upload progress. SAS URLs open directly; local downloads use the authorized claim download endpoint. Audit events are read-only and paginated newest first.
+- **Verification:** Commands and observed results are recorded in `TEST-RESULTS.md`; browser testing remains for T15.

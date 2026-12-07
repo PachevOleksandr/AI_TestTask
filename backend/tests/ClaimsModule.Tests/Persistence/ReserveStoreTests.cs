@@ -221,6 +221,60 @@ public sealed class ReserveStoreTests
         Assert.Equal("PendingApproval", history.Items[1].Status);
     }
 
+    [Fact]
+    public async Task Failed_posting_retry_resets_outbox_projection_and_audits_with_original_key()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var transactionId = Guid.NewGuid();
+        var historyId = Guid.NewGuid();
+        var componentId = Guid.NewGuid();
+        const string key = "Reserve:retry-test:Change:1";
+        fixture.Context.ClaimReserveComponents.Add(new ClaimReserveComponent
+        {
+            Id = componentId, OrganisationId = ReferenceSeedData.OrganisationId,
+            ClaimId = fixture.ClaimId, ComponentType = "Indemnity", CurrentAmount = 100m
+        });
+        fixture.Context.ReserveHistoryEntries.Add(new ReserveHistory
+        {
+            Id = historyId, OrganisationId = ReferenceSeedData.OrganisationId,
+            ReserveTransactionId = transactionId, ClaimId = fixture.ClaimId, ReserveComponentId = componentId,
+            ChangeSequence = 1, Amount = 100m, PreviousAmount = 0m, NewAmount = 100m,
+            ChangeReason = "Approved reserve", ChangedBy = fixture.HandlerId, Status = "Approved",
+            IdempotencyKey = key
+        });
+        fixture.Context.ReservePostingProjections.Add(new ReservePostingProjection
+        {
+            Id = Guid.NewGuid(), OrganisationId = ReferenceSeedData.OrganisationId,
+            ReserveHistoryId = historyId, PostingStatus = "Failed", PostingJobId = "failed-job",
+            FailureDetails = "Synthetic posting failure", CompletedAt = DateTimeOffset.UtcNow
+        });
+        fixture.Context.ReservePostingOutboxItems.Add(new ReservePostingOutboxItem
+        {
+            Id = Guid.NewGuid(), OrganisationId = ReferenceSeedData.OrganisationId,
+            ReserveHistoryId = historyId, ReserveTransactionId = transactionId, ClaimId = fixture.ClaimId,
+            ChangeSequence = 1, IdempotencyKey = key, DispatchAttempts = 1,
+            DispatchedAt = DateTimeOffset.UtcNow, HangfireJobId = "failed-job"
+        });
+        await fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var now = DateTimeOffset.UtcNow;
+        var outbox = new EfReservePostingOutboxStore(fixture.Context, new EfAuditLogService(fixture.Context));
+        await outbox.RetryFailedPostingAsync(fixture.ClaimId, transactionId, fixture.HandlerId, now,
+            TestContext.Current.CancellationToken);
+        await outbox.RetryFailedPostingAsync(fixture.ClaimId, transactionId, fixture.HandlerId, now,
+            TestContext.Current.CancellationToken);
+
+        var ready = Assert.Single(await outbox.GetReadyAsync(now, 10, TestContext.Current.CancellationToken));
+        Assert.Equal(key, ready.IdempotencyKey);
+        Assert.Equal(historyId, ready.ReserveHistoryId);
+        var projection = await fixture.Context.ReservePostingProjections.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("Pending", projection.PostingStatus);
+        Assert.Null(projection.FailureDetails);
+        var audit = await fixture.Context.ClaimAuditLogs.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("GL_POSTING_RETRY_REQUESTED", audit.EventType);
+        Assert.Equal(transactionId, audit.RelatedEntityId);
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private Fixture(ClaimsDbContext context, Guid claimId, Guid handlerId)

@@ -73,6 +73,7 @@ Allowed transitions and conditions:
 - Job execution checks for a prior successful posting before any write. Duplicate execution with the same key is a no-op.
 - On success, write `GL_POSTING_SIMULATED`, describing DR Change in Outstanding Reserves / CR Outstanding Loss Reserves and the amount; update PostingStatus to Posted and store the Hangfire job ID.
 - Hangfire retries failures. After retries are exhausted, mark Failed and write `GL_POSTING_FAILED` with failure details.
+- A manual retry is allowed only for a Failed posting. Reset its existing outbox item and posting projection transactionally, retain the original reserve history and idempotency key, and write `GL_POSTING_RETRY_REQUESTED`. Repeated retry requests while Pending are no-ops.
 
 ## SLA monitoring
 
