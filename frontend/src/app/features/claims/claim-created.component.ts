@@ -9,6 +9,7 @@ import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { MockRole } from '../../core/auth.types';
 import { ClaimsApiService } from './claims-api.service';
+import { isExternalSasDownload } from './document-download';
 import {
   ClaimAuditEvent, ClaimDetail, ClaimDocumentDownload, ClaimReserveHistory, ClaimReserveList,
   ClaimStatus, ClaimStatusTransitions, CreatePartyRequest, ReserveHistoryItem, ReserveTransaction,
@@ -225,7 +226,7 @@ export class ClaimCreatedComponent {
     });
   }
   protected openDocument(doc: ClaimDocumentDownload): void {
-    if (doc.downloadUrl) { window.open(doc.downloadUrl, '_blank', 'noopener,noreferrer'); return; }
+    if (isExternalSasDownload(doc.downloadUrl)) { window.open(doc.downloadUrl!, '_blank', 'noopener,noreferrer'); return; }
     const newTab = window.open('about:blank', '_blank');
     if (newTab) newTab.opener = null;
     this.api.downloadDocument(this.claimId(), doc.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

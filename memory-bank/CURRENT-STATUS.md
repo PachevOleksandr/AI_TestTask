@@ -13,7 +13,7 @@
 
 ### Implementation status
 
-Backend foundation and T01–T14 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, lifecycle transitions, reserve submission/decisions, durable reserve posting, simulated GL outcomes, SLA monitoring, document handling, and the Angular application foundation/auth experience are available. T13 dashboard and FNOL are complete; T14 claim detail workflows are complete. The local database is configured through the gitignored `backend/local.settings.json`; all current EF migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
+Backend foundation and T01–T15 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, lifecycle transitions, reserve submission/decisions, durable reserve posting, simulated GL outcomes, SLA monitoring, document handling, and the Angular application foundation/auth experience are available. T13 dashboard and FNOL are complete; T14 claim detail workflows and T15 acceptance verification are complete. Remaining live checks are documented in `TEST-RESULTS.md`. The local database is configured through the gitignored `backend/local.settings.json`; all current EF migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
 
 The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and EF migrations have been applied to the configured local database. T02 domain rule coverage, T03 mock JWT authentication/authorization, T04 error/correlation/idempotency contracts, T05 FNOL/reference endpoints, T06 claim reads/warning acknowledgement, and T07 party/lifecycle endpoints are complete. T05 removed the cause-code FK so invalid codes can be retained as Critical issues on Draft claims.
 
@@ -36,4 +36,4 @@ The backend now lives under `backend/`. T01 persistence work is complete: curren
 
 ### Next implementation work
 
-Continue with T15 delivery verification. Verify the Azurite storage integration in T15.
+Continue with T16 setup, architecture, AI workflow, CI/CD, and deployment work. T15 verified Azurite and local fallback downloads; see `TEST-RESULTS.md` for remaining checks.

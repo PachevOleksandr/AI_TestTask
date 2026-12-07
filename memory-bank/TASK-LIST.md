@@ -164,12 +164,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T15 — Complete assessment acceptance coverage and resolve defects
 
-**Status:** TODO  
+**Status:** DONE
 **Scope:** Build and execute focused unit/integration/API/frontend verification for all acceptance scenarios; fix defects and record exact commands, environment, outcomes, and limitations in `TEST-RESULTS.md`.
 
 **Acceptance:** AT-01–16 have automated or clearly documented manual evidence appropriate to each behavior; concurrency, authorization, idempotency, append-only guarantees, local download authorization, and error shapes are exercised; no test result is claimed without observed output.
 **Traceability:** AT-01–16, X-01–04.
 **Dependencies:** T02–T14.
+
+**Completion note:** Recorded backend/frontend automated results and isolated SQL Server + Azurite/local filesystem API smoke evidence in `TEST-RESULTS.md`. Fixed local document downloads to use the authenticated blob endpoint; documented remaining live verification gaps there.
 
 ### T16 — Complete setup, architecture, AI workflow, CI/CD, and deployment
 
