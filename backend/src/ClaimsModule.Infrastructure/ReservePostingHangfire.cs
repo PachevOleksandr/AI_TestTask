@@ -4,6 +4,7 @@ using Hangfire;
 using Hangfire.Common;
 using Hangfire.States;
 using Hangfire.SqlServer;
+using Hangfire.Server;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -26,8 +27,10 @@ public static class DependencyInjection
                 SchemaName = "Hangfire",
                 PrepareSchemaIfNecessary = true
             }));
+        services.AddHangfireServer(options => options.Queues = ["default", ReservePostingJob.QueueName]);
         services.AddSingleton<IReservePostingJobQueue, HangfireReservePostingJobQueue>();
         services.AddScoped<ReservePostingOutboxDispatcher>();
+        services.AddScoped<SlaMonitoringJob>();
         services.AddHostedService<ReservePostingOutboxBackgroundService>();
         return services;
     }
@@ -37,12 +40,13 @@ public sealed class HangfireReservePostingJobQueue(IBackgroundJobClient backgrou
     : IReservePostingJobQueue
 {
     public Task<string> EnqueueAsync(
-        Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+        Guid organisationId, Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Expression<Func<ReservePostingJob, Task>> jobExpression = job =>
-            job.ExecuteAsync(reserveId, reserveHistoryId, claimId, idempotencyKey, CancellationToken.None);
+            job.ExecuteAsync(organisationId, reserveId, reserveHistoryId, claimId, idempotencyKey,
+                null!, CancellationToken.None);
         var jobId = backgroundJobClient.Create(
             Job.FromExpression(jobExpression), new EnqueuedState(ReservePostingJob.QueueName));
         return jobId is null
@@ -51,14 +55,46 @@ public sealed class HangfireReservePostingJobQueue(IBackgroundJobClient backgrou
     }
 }
 
-public sealed class ReservePostingJob(IReservePostingJobHandler handler)
+public sealed class ReservePostingJob(
+    IReservePostingJobHandler handler,
+    IReservePostingFailureHandler failureHandler)
 {
     public const string QueueName = "reserve-posting";
+    public const int MaxRetryAttempts = 10;
 
+    [AutomaticRetry(Attempts = MaxRetryAttempts, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
     public Task ExecuteAsync(
-        Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
-        CancellationToken cancellationToken) =>
-        handler.HandleAsync(reserveId, reserveHistoryId, claimId, idempotencyKey, cancellationToken);
+        Guid organisationId, Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+        PerformContext context, CancellationToken cancellationToken) => ExecuteCoreAsync(
+            organisationId, reserveId, reserveHistoryId, claimId, idempotencyKey, context, cancellationToken);
+
+    private async Task ExecuteCoreAsync(
+        Guid organisationId, Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+        PerformContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await handler.HandleAsync(organisationId, reserveId, reserveHistoryId, claimId,
+                idempotencyKey, context.BackgroundJob.Id, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException &&
+                                          context.GetJobParameter<int>("RetryCount") >= MaxRetryAttempts)
+        {
+            var failureDetails = $"{exception.GetType().Name}: {exception.Message}";
+            await failureHandler.MarkFinalFailureAsync(
+                organisationId, reserveId, reserveHistoryId, claimId, idempotencyKey,
+                context.BackgroundJob.Id, failureDetails[..Math.Min(failureDetails.Length, 4000)], cancellationToken);
+            throw;
+        }
+    }
+}
+
+public sealed class SlaMonitoringJob(ISlaMonitoringJobHandler handler)
+{
+    public const string RecurringJobId = "claims-sla-monitor";
+
+    [AutomaticRetry(Attempts = ReservePostingJob.MaxRetryAttempts, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
+    public Task ExecuteAsync(CancellationToken cancellationToken) => handler.ScanAsync(cancellationToken);
 }
 
 public sealed class ReservePostingOutboxDispatcher(
@@ -79,7 +115,7 @@ public sealed class ReservePostingOutboxDispatcher(
             try
             {
                 var jobId = await jobQueue.EnqueueAsync(
-                    message.ReserveId, message.ReserveHistoryId, message.ClaimId,
+                    message.OrganisationId, message.ReserveId, message.ReserveHistoryId, message.ClaimId,
                     message.IdempotencyKey, cancellationToken);
                 await outboxStore.MarkEnqueuedAsync(message.OutboxId, jobId, timeProvider.GetUtcNow(), cancellationToken);
             }

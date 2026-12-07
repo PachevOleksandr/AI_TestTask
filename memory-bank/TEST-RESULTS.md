@@ -125,3 +125,14 @@ The backend solution and its build/tool configuration now live under `backend/`.
 - **Coverage:** Tests verify an outbox intent accompanies auto-approved and manually approved reserve projections, pending approvals have no GL intent, dispatch passes reserve-history ID/claim ID/stable key to Hangfire, and enqueue failures are retried with a later attempt time.
 - **Design:** DEC-11 adopts SQL transactional outbox + Hangfire SQL storage. Hangfire 1.8.25 is configured with auto-prepared `Hangfire` schema. The outbox dispatcher enqueues durable jobs; Hangfire Server processing is deferred to T10 with the posting handler.
 - **Limit:** Dispatch uses at-least-once delivery; a crash after Hangfire accepts a job and before the outbox mark can create a duplicate job. T10 must make posting and audit effects idempotent by the supplied key. Multi-instance SQL Server concurrency remains for T15.
+
+## 2026-12-07 — T10 GL posting and SLA monitoring
+
+- **Full tests:** From `backend/`, `dotnet test ClaimsModule.sln` — passed, 122 passed, 0 failed, 0 skipped.
+- **Build:** From `backend/`, `dotnet build ClaimsModule.sln --no-restore` — succeeded, 0 warnings, 0 errors.
+- **Model consistency:** `dotnet ef migrations has-pending-model-changes --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — no pending model changes.
+- **Migration:** `dotnet ef database update --project src/ClaimsModule.Persistence --startup-project src/ClaimsModule.API` — applied `20261207163508_AddReservePostingConcurrencyAndSlaState` to the configured local SQL Server.
+- **Runtime smoke:** Started the API against local SQL Server. Hangfire SQL objects installed; server started and listened on `default` and `reserve-posting`; `/health/ready` and `/health/live` both returned HTTP 200. The server was stopped after the smoke check.
+- **Coverage:** Tests verify simulated journal accounts/amount/job ID, duplicate posting replay, mismatch rejection, one final-failure audit, ten-retry configuration, SLA stale boundary, fresh/closed exclusions, unchanged claim status, 24-hour rolling deduplication, and cross-organisation processing.
+- **Assumption:** The assessment specifies retries but not a count; implementation uses Hangfire's documented standard 10 automatic retries.
+- **Limit:** Posting and SLA handler behavior is tested directly with EF InMemory; startup/storage are verified against local SQL Server. Concurrent SQL Server job execution and failure-retry exhaustion through a live Hangfire worker remain T15 integration checks.

@@ -625,6 +625,50 @@ namespace ClaimsModule.Persistence.Migrations
                     b.ToTable("ClaimRiskObjects", (string)null);
                 });
 
+            modelBuilder.Entity("ClaimsModule.Domain.Claims.ClaimSlaBreachState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<DateTimeOffset>("LastBreachAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<Guid?>("UserCreated")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UserModified")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimId");
+
+                    b.HasIndex("OrganisationId", "ClaimId")
+                        .IsUnique();
+
+                    b.ToTable("ClaimSlaBreachStates", (string)null);
+                });
+
             modelBuilder.Entity("ClaimsModule.Domain.Claims.ClaimStatusTransition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1148,6 +1192,12 @@ namespace ClaimsModule.Persistence.Migrations
                     b.Property<Guid>("ReserveHistoryId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("datetimeoffset(7)");
 
@@ -1537,6 +1587,15 @@ namespace ClaimsModule.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Claim");
+                });
+
+            modelBuilder.Entity("ClaimsModule.Domain.Claims.ClaimSlaBreachState", b =>
+                {
+                    b.HasOne("ClaimsModule.Domain.Claims.Claim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ClaimsModule.Domain.Claims.ClaimValidationIssue", b =>

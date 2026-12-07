@@ -12,4 +12,5 @@ public sealed class ReservePostingProjection : AuditableEntity
     public decimal? PostedAmount { get; set; }
     public string? FailureDetails { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
+    public byte[] RowVersion { get; set; } = [];
 }

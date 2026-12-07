@@ -36,6 +36,18 @@ public sealed class ReserveTransactionIdentityTests
             .SequenceEqual(["ReserveHistoryId"]));
     }
 
+    [Fact]
+    public void Reserve_posting_and_sla_projection_use_concurrency_tokens()
+    {
+        var options = new DbContextOptionsBuilder<ClaimsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        using var context = new ClaimsDbContext(options, new TestOrganisationContext());
+
+        Assert.True(context.Model.FindEntityType(typeof(ReservePostingProjection))!
+            .FindProperty(nameof(ReservePostingProjection.RowVersion))!.IsConcurrencyToken);
+        Assert.True(context.Model.FindEntityType(typeof(ClaimSlaBreachState))!
+            .FindProperty(nameof(ClaimSlaBreachState.RowVersion))!.IsConcurrencyToken);
+    }
+
     private sealed class TestOrganisationContext : IOrganisationContext
     {
         public Guid OrganisationId => Guid.NewGuid();

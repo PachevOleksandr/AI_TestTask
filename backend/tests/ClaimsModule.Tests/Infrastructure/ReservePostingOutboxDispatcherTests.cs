@@ -1,5 +1,6 @@
 using ClaimsModule.Application.Abstractions;
 using ClaimsModule.Infrastructure;
+using ClaimsModule.Persistence.Configurations;
 using Hangfire;
 using Hangfire.Common;
 using Hangfire.States;
@@ -14,7 +15,7 @@ public sealed class ReservePostingOutboxDispatcherTests
     public async Task Dispatcher_enqueues_stable_ids_and_retries_failed_outbox_items()
     {
         var first = new ReservePostingOutboxMessage(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 2,
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 2,
             "Reserve:transaction-1:Change:2", 0);
         var second = first with { OutboxId = Guid.NewGuid(), IdempotencyKey = "Reserve:transaction-2:Change:1" };
         var store = new RecordingOutboxStore([first, second]);
@@ -40,20 +41,23 @@ public sealed class ReservePostingOutboxDispatcherTests
         var client = new RecordingBackgroundJobClient();
         var queue = new HangfireReservePostingJobQueue(client);
         var historyId = Guid.NewGuid();
+        var organisationId = Guid.NewGuid();
         var reserveId = Guid.NewGuid();
         var claimId = Guid.NewGuid();
         const string idempotencyKey = "Reserve:transaction-1:Change:3";
 
-        var jobId = await queue.EnqueueAsync(reserveId, historyId, claimId, idempotencyKey,
+        var jobId = await queue.EnqueueAsync(organisationId, reserveId, historyId, claimId, idempotencyKey,
             TestContext.Current.CancellationToken);
 
         Assert.Equal("hangfire-job-1", jobId);
         Assert.Equal(ReservePostingJob.QueueName, Assert.IsType<EnqueuedState>(client.State).Queue);
         Assert.Equal(typeof(ReservePostingJob), client.Job!.Type);
-        Assert.Equal(reserveId, client.Job.Args[0]);
-        Assert.Equal(historyId, client.Job.Args[1]);
-        Assert.Equal(claimId, client.Job.Args[2]);
-        Assert.Equal(idempotencyKey, client.Job.Args[3]);
+        Assert.Equal(organisationId, client.Job.Args[0]);
+        Assert.Equal(reserveId, client.Job.Args[1]);
+        Assert.Equal(historyId, client.Job.Args[2]);
+        Assert.Equal(claimId, client.Job.Args[3]);
+        Assert.Equal(idempotencyKey, client.Job.Args[4]);
+        Assert.Null(client.Job.Args[5]);
     }
 
     private sealed class RecordingOutboxStore(IReadOnlyList<ReservePostingOutboxMessage> ready)
@@ -89,7 +93,7 @@ public sealed class ReservePostingOutboxDispatcherTests
         public List<string> IdempotencyKeys { get; } = [];
 
         public Task<string> EnqueueAsync(
-            Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+            Guid organisationId, Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
             CancellationToken cancellationToken)
         {
             ReserveIds.Add(reserveId);

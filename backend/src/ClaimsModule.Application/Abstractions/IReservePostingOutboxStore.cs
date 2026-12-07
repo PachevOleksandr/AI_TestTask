@@ -2,6 +2,7 @@ namespace ClaimsModule.Application.Abstractions;
 
 public sealed record ReservePostingOutboxMessage(
     Guid OutboxId,
+    Guid OrganisationId,
     Guid ReserveHistoryId,
     Guid ReserveId,
     Guid ClaimId,
@@ -23,13 +24,26 @@ public interface IReservePostingOutboxStore
 public interface IReservePostingJobQueue
 {
     Task<string> EnqueueAsync(
-        Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+        Guid organisationId, Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
         CancellationToken cancellationToken);
 }
 
 public interface IReservePostingJobHandler
 {
     Task HandleAsync(
-        Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+        Guid organisationId, Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+        string hangfireJobId,
         CancellationToken cancellationToken);
+}
+
+public interface IReservePostingFailureHandler
+{
+    Task MarkFinalFailureAsync(
+        Guid organisationId, Guid reserveId, Guid reserveHistoryId, Guid claimId, string idempotencyKey,
+        string hangfireJobId, string failureDetails, CancellationToken cancellationToken);
+}
+
+public interface ISlaMonitoringJobHandler
+{
+    Task ScanAsync(CancellationToken cancellationToken);
 }

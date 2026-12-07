@@ -92,10 +92,27 @@ public sealed class ReservePostingProjectionConfiguration : AuditableEntityConfi
         builder.Property(entity => entity.PostedAmount).HasPrecision(19, 4);
         builder.Property(entity => entity.FailureDetails).HasColumnType("nvarchar(max)");
         builder.Property(entity => entity.CompletedAt).HasColumnType("datetimeoffset(7)");
+        builder.Property(entity => entity.RowVersion).IsRowVersion();
         builder.HasIndex(entity => new { entity.OrganisationId, entity.PostingStatus });
         builder.HasOne<ReserveHistory>()
             .WithOne()
             .HasForeignKey<ReservePostingProjection>(entity => entity.ReserveHistoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class ClaimSlaBreachStateConfiguration : AuditableEntityConfiguration<ClaimSlaBreachState>
+{
+    public override void Configure(EntityTypeBuilder<ClaimSlaBreachState> builder)
+    {
+        base.Configure(builder);
+        builder.ToTable("ClaimSlaBreachStates");
+        builder.Property(entity => entity.LastBreachAt).HasColumnType("datetimeoffset(7)").IsRequired();
+        builder.Property(entity => entity.RowVersion).IsRowVersion();
+        builder.HasIndex(entity => new { entity.OrganisationId, entity.ClaimId }).IsUnique();
+        builder.HasOne<Claim>()
+            .WithMany()
+            .HasForeignKey(entity => entity.ClaimId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -14,6 +14,7 @@ public static class AuthenticationRegistration
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddScoped<IBackgroundOrganisationContext, BackgroundOrganisationContext>();
         services.AddScoped<IOrganisationContext, HttpOrganisationContext>();
         services.AddSingleton(new MockBearerTokenIssuer(signingKey));
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

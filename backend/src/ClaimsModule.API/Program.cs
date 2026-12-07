@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Hangfire;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddBackendLocalSettings();
@@ -59,6 +60,12 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<ClaimsDbContext>(name: "sql-server", failureStatus: HealthStatus.Unhealthy);
 
 var app = builder.Build();
+
+app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<SlaMonitoringJob>(
+    SlaMonitoringJob.RecurringJobId,
+    job => job.ExecuteAsync(CancellationToken.None),
+    "*/15 * * * *",
+    new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();

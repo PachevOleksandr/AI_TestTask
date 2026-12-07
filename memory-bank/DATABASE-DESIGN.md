@@ -26,6 +26,7 @@ Logical target design based on the assessment and architect review. The EF model
 | ReserveHistory | Immutable reserve transaction and decision events | Stable transaction ID plus claim/component FKs; signed amount, change sequence, reason, actor, timestamps, approval data, idempotency key |
 | ReservePostingProjection | Current GL posting state for reserve history | Unique ReserveHistory FK; status/job ID/journal accounts and amount/failure details; mutable projection, never updates ReserveHistory |
 | ReservePostingOutbox | Durable Hangfire enqueue intent for an approved history event | Unique organisation/idempotency key; reserve history, transaction, claim and sequence IDs; retry state and dispatched Hangfire job ID |
+| ClaimSlaBreachState | Rolling duplicate-detection state for SLA alerts | Unique organisation/claim; last breach timestamp and rowversion, committed with the SLA audit event |
 | ClaimDocument | Metadata only; blob bytes remain external | Claim FK; safe file name, storage provider/key, MIME, size, uploader, timestamp |
 | ClaimAuditLog | Append-only business event ledger | Claim FK; event, old/new data, actor, UTC timestamp, correlation ID, related entity; no update/delete path |
 | CauseOfLossCode | Seeded active reference | Unique code; active flag and category |

@@ -17,7 +17,7 @@ public sealed class EfReservePostingOutboxStore(ClaimsDbContext dbContext) : IRe
             .ThenBy(item => item.Id)
             .Take(limit)
             .Select(item => new ReservePostingOutboxMessage(
-                item.Id, item.ReserveHistoryId, item.ReserveTransactionId, item.ClaimId,
+                item.Id, item.OrganisationId, item.ReserveHistoryId, item.ReserveTransactionId, item.ClaimId,
                 item.ChangeSequence, item.IdempotencyKey, item.DispatchAttempts))
             .ToListAsync(cancellationToken);
     }

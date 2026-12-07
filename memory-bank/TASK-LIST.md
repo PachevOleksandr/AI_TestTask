@@ -110,12 +110,14 @@ The .NET 9 five-project solution, initial EF model/migration, reference/policy s
 
 ### T10 — Implement GL posting outcomes and SLA monitoring jobs
 
-**Status:** TODO  
+**Status:** DONE
 **Scope:** Implement idempotent simulated journal posting with append-only outcome/projection records, retry/final-failure handling and audit; schedule SLA scan every 15 minutes with rolling 24-hour event deduplication.
 
 **Acceptance:** GL replay has one posting/audit effect; success records simulated journal and Hangfire job ID; exhausted retries record Failed and one failure event; SLA job detects Draft/Open claims stale for 48 hours without changing status and suppresses repeat events within 24 hours.
 **Traceability:** JOB-01–05, RES-03/06, AUD-03/04; AT-12, AT-14.
 **Dependencies:** T01, T04, T09.
+
+**Completion note:** Added a Hangfire worker for `default` and `reserve-posting` queues, idempotent simulated GL posting and final-failure audit handling, and a recurring 15-minute SLA scan. Posting projection rowversion and the per-claim SLA breach state serialize duplicate effects; SLA state and audit event commit together. The unspecified retry count uses Hangfire's standard 10 automatic retries. Local SQL migration and API startup smoke check passed.
 
 ### T11 — Implement document storage and authorized download vertical slice
 

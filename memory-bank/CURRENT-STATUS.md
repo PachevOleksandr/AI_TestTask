@@ -13,14 +13,15 @@
 
 ### Implementation status
 
-Backend foundation and T01–T09 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, lifecycle transitions, reserve submission/decisions, and durable reserve posting enqueue are available. The GL job handler/server, document handling, and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current EF migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
+Backend foundation and T01–T10 work are implemented. Claim creation, policy/reference lookup, claim list/detail, audit queries, validation warning acknowledgement, party management, lifecycle transitions, reserve submission/decisions, durable reserve posting, simulated GL outcomes, and SLA monitoring are available. Document handling and Angular features remain pending. The local database is configured through the gitignored `backend/local.settings.json`; all current EF migrations have been applied. See `TEST-RESULTS.md` for observed build/package/migration checks.
 
 The backend now lives under `backend/`. T01 persistence work is complete: current reserve posting state is stored in a separate `ReservePostingProjection`, claim-number counter queries are organisation-filtered, claim handler/loss-date query indexes are mapped, and EF migrations have been applied to the configured local database. T02 domain rule coverage, T03 mock JWT authentication/authorization, T04 error/correlation/idempotency contracts, T05 FNOL/reference endpoints, T06 claim reads/warning acknowledgement, and T07 party/lifecycle endpoints are complete. T05 removed the cause-code FK so invalid codes can be retained as Critical issues on Draft claims.
 
 ### Accepted implementation choices
 
 - Owner accepted DEC-07: append-only `ClaimAuditLog` and immutable `ReserveHistory` are excluded from soft-delete updates; the initial EF model follows this.
-- DEC-11 adopts a transactional reserve posting outbox. Dispatch is at least once; T10 must deduplicate posting/audit effects by `Reserve:{ReserveId}:Change:{ChangeSequence}`.
+- DEC-11 adopts a transactional reserve posting outbox. Dispatch is at least once; GL posting and audit effects deduplicate by `Reserve:{ReserveId}:Change:{ChangeSequence}`.
+- T10 uses Hangfire's standard 10 automatic retries because no different attempt count is specified in the assessment.
 - AutoMapper 15.1.4 uses the local license key in gitignored settings; no key is committed.
 - GL posting must update `ReservePostingProjection`; Hangfire must not update immutable ReserveHistory posting fields.
 
@@ -35,4 +36,4 @@ The backend now lives under `backend/`. T01 persistence work is complete: curren
 
 ### Next implementation work
 
-Continue with T10 GL posting and SLA monitoring, then documents and UI using the architecture and traceability docs above. T10 must process approved initial and newly approved reserves already queued by T09.
+Continue with T11 document storage and authorized downloads, then Angular features and delivery verification using the architecture and traceability docs above.

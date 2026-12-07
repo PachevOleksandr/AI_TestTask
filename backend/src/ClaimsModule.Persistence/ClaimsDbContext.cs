@@ -10,7 +10,8 @@ namespace ClaimsModule.Persistence;
 public sealed class ClaimsDbContext(
     DbContextOptions<ClaimsDbContext> options,
     IOrganisationContext organisationContext,
-    ICorrelationContext? correlationContext = null) : DbContext(options)
+    ICorrelationContext? correlationContext = null,
+    TimeProvider? timeProvider = null) : DbContext(options)
 {
     public Guid CurrentOrganisationId => organisationContext.OrganisationId;
 
@@ -24,6 +25,7 @@ public sealed class ClaimsDbContext(
     public DbSet<ReserveHistory> ReserveHistoryEntries => Set<ReserveHistory>();
     public DbSet<ReservePostingProjection> ReservePostingProjections => Set<ReservePostingProjection>();
     public DbSet<ReservePostingOutboxItem> ReservePostingOutboxItems => Set<ReservePostingOutboxItem>();
+    public DbSet<ClaimSlaBreachState> ClaimSlaBreachStates => Set<ClaimSlaBreachState>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
     public DbSet<ClaimAuditLog> ClaimAuditLogs => Set<ClaimAuditLog>();
     public DbSet<CauseOfLossCode> CauseOfLossCodes => Set<CauseOfLossCode>();
@@ -69,6 +71,8 @@ public sealed class ClaimsDbContext(
         modelBuilder.Entity<ReservePostingProjection>().HasQueryFilter(entity =>
             entity.OrganisationId == CurrentOrganisationId);
         modelBuilder.Entity<ReservePostingOutboxItem>().HasQueryFilter(entity =>
+            entity.OrganisationId == CurrentOrganisationId);
+        modelBuilder.Entity<ClaimSlaBreachState>().HasQueryFilter(entity =>
             entity.OrganisationId == CurrentOrganisationId);
         modelBuilder.Entity<IdempotencyRecord>().HasQueryFilter(entity =>
             entity.OrganisationId == CurrentOrganisationId);
@@ -133,7 +137,7 @@ public sealed class ClaimsDbContext(
 
     private void ApplyAuditAndDeletionRules()
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = timeProvider?.GetUtcNow() ?? DateTimeOffset.UtcNow;
         foreach (EntityEntry entry in ChangeTracker.Entries())
         {
             if ((entry.Entity is ReserveHistory or ClaimAuditLog or IdempotencyRecord) &&

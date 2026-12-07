@@ -120,9 +120,9 @@ Use one API exception handler and ASP.NET Core Problem Details responses. Preser
 
 ## Background job idempotency
 
-- GL key is `Reserve:{ReserveId}:Change:{ChangeSequence}`. Enforce uniqueness in persistence. In one database transaction, check prior success, persist posting result, update projection/status, and write one `GL_POSTING_SIMULATED` event. Replays after commit are no-ops.
+- GL key is `Reserve:{ReserveId}:Change:{ChangeSequence}`. In one database transaction, check prior success, persist posting result, update the rowversion-protected projection, and write one `GL_POSTING_SIMULATED` event. Replays after commit are no-ops.
 - Failure handling is also idempotent: exhausted retries produce one failed state and one `GL_POSTING_FAILED` event.
-- SLA scans run every 15 minutes for Draft/Open claims stale by 48 hours. Serialize duplicate detection by locking/claiming the claim's deduplication window and checking the last event timestamp. Deduplication is rolling 24 hours, not calendar-day bucketing.
+- SLA scans run every 15 minutes for Draft/Open claims stale by 48 hours. A rowversion-protected per-claim breach state and the audit event update in one transaction. Deduplication is rolling 24 hours, not calendar-day bucketing.
 
 ## Document storage abstraction
 
