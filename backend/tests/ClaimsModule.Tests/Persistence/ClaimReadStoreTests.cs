@@ -78,11 +78,97 @@ public sealed class ClaimReadStoreTests
 
         Assert.Equal(userId, issue.AcknowledgedBy);
         Assert.Equal(acknowledgedAt, issue.AcknowledgedAt);
-        Assert.False(issue.IsResolved);
         Assert.True(await fixture.Context.ClaimValidationIssues.AnyAsync(
             value => value.Id == fixture.IssueId, TestContext.Current.CancellationToken));
         Assert.Equal(2, await fixture.Context.ClaimAuditLogs.CountAsync(
             value => value.ClaimId == fixture.ClaimId, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Recheck_deletes_issue_when_current_claim_facts_no_longer_trigger_it_and_audits_change()
+    {
+        await using var fixture = await StoreFixture.CreateAsync();
+        var actorId = Guid.NewGuid();
+        var checkedAt = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var store = new EfValidationAcknowledgementStore(fixture.Context, new EfAuditLogService(fixture.Context));
+
+        var result = await store.RecheckIssueAsync(
+            fixture.ClaimId, fixture.IssueId, actorId, checkedAt, TestContext.Current.CancellationToken);
+
+        Assert.Equal(fixture.IssueId, result.IssueId);
+        Assert.True(result.Deleted);
+        Assert.False(await fixture.Context.ClaimValidationIssues.AnyAsync(
+            issue => issue.Id == fixture.IssueId, TestContext.Current.CancellationToken));
+        var deletedIssue = await fixture.Context.ClaimValidationIssues.IgnoreQueryFilters().SingleAsync(
+            issue => issue.Id == fixture.IssueId, TestContext.Current.CancellationToken);
+        Assert.True(deletedIssue.IsDeleted);
+        var audit = await fixture.Context.ClaimAuditLogs.SingleAsync(
+            entry => entry.EventType == "VALIDATION_ISSUE_DELETED", TestContext.Current.CancellationToken);
+        Assert.Equal(actorId, audit.TriggeredBy);
+        Assert.Equal(fixture.IssueId, audit.RelatedEntityId);
+    }
+
+    [Fact]
+    public async Task Recheck_keeps_issue_when_current_claim_facts_still_trigger_it()
+    {
+        await using var fixture = await StoreFixture.CreateAsync();
+        var policy = await fixture.Context.Policies.SingleAsync(
+            value => value.Id == fixture.PolicyId, TestContext.Current.CancellationToken);
+        policy.ExpirationDate = new DateOnly(2026, 4, 1);
+        await fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        fixture.Context.ChangeTracker.Clear();
+        var store = new EfValidationAcknowledgementStore(fixture.Context, new EfAuditLogService(fixture.Context));
+
+        var result = await store.RecheckIssueAsync(
+            fixture.ClaimId,
+            fixture.IssueId,
+            Guid.NewGuid(),
+            new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Deleted);
+        Assert.True(await fixture.Context.ClaimValidationIssues.AnyAsync(
+            value => value.Id == fixture.IssueId, TestContext.Current.CancellationToken));
+        Assert.Equal(1, await fixture.Context.ClaimAuditLogs.CountAsync(
+            value => value.ClaimId == fixture.ClaimId, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Recheck_resolves_critical_claimant_issue_after_claimant_is_added()
+    {
+        await using var fixture = await StoreFixture.CreateAsync();
+        var existingClaimant = await fixture.Context.ClaimParties.SingleAsync(
+            value => value.ClaimId == fixture.ClaimId && value.Role == "Claimant",
+            TestContext.Current.CancellationToken);
+        fixture.Context.ClaimParties.Remove(existingClaimant);
+        var issue = new ClaimValidationIssue
+        {
+            Id = Guid.NewGuid(), ClaimId = fixture.ClaimId,
+            Code = FnolIssueCodes.ClaimantMissing, Severity = ValidationSeverities.Critical,
+            Message = "At least one Claimant is required before opening the claim."
+        };
+        fixture.Context.ClaimValidationIssues.Add(issue);
+        await fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        fixture.Context.ClaimParties.Add(new ClaimParty
+        {
+            Id = Guid.NewGuid(), ClaimId = fixture.ClaimId, Role = "Claimant", PartyType = "Person",
+            FirstName = "New", LastName = "Claimant"
+        });
+        await fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        fixture.Context.ChangeTracker.Clear();
+        var store = new EfValidationAcknowledgementStore(fixture.Context, new EfAuditLogService(fixture.Context));
+
+        var result = await store.RecheckIssueAsync(
+            fixture.ClaimId,
+            issue.Id,
+            Guid.NewGuid(),
+            new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Deleted);
+        var deletedIssue = await fixture.Context.ClaimValidationIssues.IgnoreQueryFilters().SingleAsync(
+            value => value.Id == issue.Id, TestContext.Current.CancellationToken);
+        Assert.True(deletedIssue.IsDeleted);
     }
 
     private sealed class StoreFixture : IAsyncDisposable

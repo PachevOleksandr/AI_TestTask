@@ -15,6 +15,10 @@ public static class FnolIssueCodes
     public const string PolicyUnknown = "POLICY_UNKNOWN";
     public const string RiskObjectMissing = "RISK_OBJECT_MISSING";
     public const string ClaimantMissing = "CLAIMANT_MISSING";
+
+    public static bool IsSupported(string code) => code is
+        LossDateInFuture or CauseOfLossInvalid or LossDescriptionTooShort or PolicyPeriodMismatch or
+        PolicyUnknown or RiskObjectMissing or ClaimantMissing;
 }
 
 public sealed record FnolValidationIssue(string Code, string Severity, string Message);

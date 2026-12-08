@@ -61,7 +61,7 @@ public sealed class EfClaimLifecycleStore(
         var hasClaimant = await dbContext.ClaimParties.AnyAsync(value =>
             value.ClaimId == claim.Id && value.Role.ToUpper() == "CLAIMANT", cancellationToken);
         var unresolvedCritical = await dbContext.ClaimValidationIssues.AnyAsync(value =>
-            value.ClaimId == claim.Id && value.Severity == "Critical" && !value.IsResolved, cancellationToken);
+            value.ClaimId == claim.Id && value.Severity == "Critical", cancellationToken);
         var unacknowledgedPolicyWarning = await dbContext.ClaimValidationIssues.AnyAsync(value =>
             value.ClaimId == claim.Id && value.Code == FnolIssueCodes.PolicyPeriodMismatch &&
             value.Severity == "Warning" && value.AcknowledgedAt == null, cancellationToken);

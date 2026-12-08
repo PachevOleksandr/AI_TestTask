@@ -89,4 +89,12 @@ describe('ClaimsApiService', () => {
     expect(retry.request.method).toBe('POST');
     retry.flush({ claimId: 'claim-id', reserveId: 'reserve-id', postingStatus: 'Pending' });
   });
+
+  it('rechecks a claim validation issue using its claim-scoped route', () => {
+    api.recheckValidationIssue('claim-id', 'issue-id').subscribe();
+
+    const request = http.expectOne('/api/claims/claim-id/validation-issues/issue-id/recheck');
+    expect(request.request.method).toBe('POST');
+    request.flush({ issueId: 'issue-id', deleted: true });
+  });
 });

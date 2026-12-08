@@ -140,7 +140,7 @@ public sealed class EfClaimReadStore(ClaimsDbContext dbContext) : IClaimReadStor
                     document.Id, document.FileName, document.ContentType, document.FileSizeBytes, document.DocumentType)).ToArray(),
             claim.ValidationIssues.OrderBy(issue => issue.CreatedAt)
                 .Select(issue => new ClaimValidationIssueDto(
-                    issue.Id, issue.Code, issue.Severity, issue.Message, issue.IsResolved,
+                    issue.Id, issue.Code, issue.Severity, issue.Message,
                     issue.AcknowledgedBy, issue.AcknowledgedAt)).ToArray(),
             audit);
     }

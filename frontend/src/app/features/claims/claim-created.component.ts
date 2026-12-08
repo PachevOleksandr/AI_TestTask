@@ -131,6 +131,14 @@ export class ClaimCreatedComponent {
       this.loadDetail(); this.notice.set('Warning acknowledgement saved.');
     });
   }
+  protected recheckIssue(issueId: string): void {
+    this.runAction(this.api.recheckValidationIssue(this.claimId(), issueId), result => {
+      this.loadDetail();
+      this.notice.set(result.deleted
+        ? 'The issue no longer applies and was removed from the claim.'
+        : 'The issue still applies to the current claim information.');
+    });
+  }
   protected addParty(): void {
     this.partyForm.markAllAsTouched();
     if (this.partyForm.invalid || !this.partyIdentityValid()) return;
@@ -273,10 +281,10 @@ export class ClaimCreatedComponent {
       .subscribe(value => this.reserveHistory.set(value));
   }
   private refreshReserveData(): void { this.loadReserves(); this.loadReserveHistory(this.reserveHistoryPage()); this.loadDetail(); }
-  private runAction<T>(request: import('rxjs').Observable<T>, onSuccess: () => void): void {
+  private runAction<T>(request: import('rxjs').Observable<T>, onSuccess: (result: T) => void): void {
     this.saving.set(true); this.operationError.set(''); this.notice.set('');
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.saving.set(false); onSuccess(); },
+      next: result => { this.saving.set(false); onSuccess(result); },
       error: error => {
         this.saving.set(false);
         const body = error?.error as { detail?: string; title?: string; blockers?: string[]; errors?: Record<string, string[]> } | null;

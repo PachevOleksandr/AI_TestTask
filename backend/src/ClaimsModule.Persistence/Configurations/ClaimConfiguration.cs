@@ -105,9 +105,8 @@ public sealed class ClaimValidationIssueConfiguration : SoftDeletableEntityConfi
         builder.Property(entity => entity.Code).HasMaxLength(50).IsRequired();
         builder.Property(entity => entity.Severity).HasMaxLength(50).IsRequired();
         builder.Property(entity => entity.Message).HasColumnType("nvarchar(max)").IsRequired();
-        builder.Property(entity => entity.ResolvedAt).HasColumnType("datetimeoffset(7)");
         builder.Property(entity => entity.AcknowledgedAt).HasColumnType("datetimeoffset(7)");
-        builder.HasIndex(entity => new { entity.OrganisationId, entity.ClaimId, entity.IsResolved });
+        builder.HasIndex(entity => new { entity.OrganisationId, entity.ClaimId });
     }
 }
 

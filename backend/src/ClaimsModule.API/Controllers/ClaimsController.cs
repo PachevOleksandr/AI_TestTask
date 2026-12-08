@@ -103,6 +103,13 @@ public sealed class ClaimsController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("{id:guid}/validation-issues/{issueId:guid}/recheck")]
+    public async Task<IActionResult> RecheckValidationIssue(Guid id, Guid issueId, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RecheckValidationIssueCommand(id, issueId), cancellationToken);
+        return Ok(result);
+    }
+
     [HttpPost("{id:guid}/parties")]
     [ProducesResponseType<ClaimPartyDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]

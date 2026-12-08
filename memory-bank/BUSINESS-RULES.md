@@ -16,9 +16,10 @@ This document records the assessment-defined claim and reserve rules plus the si
 
 ### Validation severity and acknowledgement
 
-- Critical issues block `Draft → Open` until resolved.
+- Active Critical issues block `Draft → Open`.
 - Warnings are non-blocking unless a specific rule adds a condition. The policy-period warning must be acknowledged before opening.
 - Record warning acknowledgement with the acting user and UTC timestamp. Preserve the underlying issue for audit/history.
+- Recheck re-evaluates the issue against current claim and reference data. If the condition still applies, keep the issue unchanged. If it no longer applies, soft-delete the issue and audit the deletion; the audit event preserves its history. A soft-deleted issue is not reopened by the recheck endpoint.
 - A no-policy warning may be acknowledged to open the claim, but it does not permit reserve creation without a linked policy.
 
 ## Claim lifecycle

@@ -37,8 +37,8 @@ public sealed record ClaimRiskObjectDto(Guid Id, string AssetType, string Descri
 public sealed record ClaimReserveSummaryDto(string ComponentType, decimal CurrentBalance, decimal PendingAmount);
 public sealed record ClaimDocumentDto(Guid Id, string FileName, string ContentType, long FileSizeBytes, string? DocumentType);
 public sealed record ClaimValidationIssueDto(
-    Guid Id, string Code, string Severity, string Message, bool IsResolved,
-    Guid? AcknowledgedBy, DateTimeOffset? AcknowledgedAt);
+    Guid Id, string Code, string Severity, string Message, Guid? AcknowledgedBy, DateTimeOffset? AcknowledgedAt);
+public sealed record RecheckValidationIssueResult(Guid IssueId, bool Deleted);
 public sealed record ClaimAuditEventDto(
     Guid Id, string EventType, string Description, DateTimeOffset CreatedAt,
     Guid? TriggeredBy, Guid? RelatedEntityId, string? OldValues, string? NewValues, Guid? CorrelationId);
@@ -74,6 +74,8 @@ public sealed record GetClaimAuditQuery(Guid ClaimId, int Page = 1, int PageSize
     : IRequest<PagedResult<ClaimAuditEventDto>>;
 public sealed record AcknowledgeValidationWarningCommand(Guid ClaimId, Guid IssueId)
     : IRequest<ClaimValidationIssueDto>;
+public sealed record RecheckValidationIssueCommand(Guid ClaimId, Guid IssueId)
+    : IRequest<RecheckValidationIssueResult>;
 
 public sealed class GetClaimDetailHandler(IClaimReadStore store)
     : IRequestHandler<GetClaimDetailQuery, ClaimDetailDto?>
@@ -134,4 +136,19 @@ public sealed class AcknowledgeValidationWarningHandler(
             timeProvider.GetUtcNow(),
             cancellationToken);
     }
+}
+
+public sealed class RecheckValidationIssueHandler(
+    IValidationAcknowledgementStore store,
+    ICurrentUser currentUser,
+    TimeProvider timeProvider) : IRequestHandler<RecheckValidationIssueCommand, RecheckValidationIssueResult>
+{
+    public Task<RecheckValidationIssueResult> Handle(
+        RecheckValidationIssueCommand request, CancellationToken cancellationToken) =>
+        store.RecheckIssueAsync(
+            request.ClaimId,
+            request.IssueId,
+            currentUser.UserId,
+            timeProvider.GetUtcNow(),
+            cancellationToken);
 }

@@ -50,14 +50,30 @@ public sealed class AcknowledgeValidationWarningHandlerTests
         Assert.Null(store.ActorId);
     }
 
+    [Fact]
+    public async Task Recheck_uses_authenticated_actor_and_current_utc_time()
+    {
+        var store = new RecordingAcknowledgementStore(CreateIssue("Critical"));
+        var currentUser = new TestCurrentUser();
+        var handler = new RecheckValidationIssueHandler(store, currentUser, new FixedTimeProvider());
+
+        await handler.Handle(
+            new RecheckValidationIssueCommand(Guid.NewGuid(), store.Issue.Id), CancellationToken.None);
+
+        Assert.Equal(currentUser.UserId, store.RecheckActorId);
+        Assert.Equal(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero), store.RecheckedAt);
+    }
+
     private static ClaimValidationIssueDto CreateIssue(string severity) =>
-        new(Guid.NewGuid(), "POLICY_PERIOD_MISMATCH", severity, "Outside policy period.", false, null, null);
+        new(Guid.NewGuid(), "POLICY_PERIOD_MISMATCH", severity, "Outside policy period.", null, null);
 
     private sealed class RecordingAcknowledgementStore(ClaimValidationIssueDto issue) : IValidationAcknowledgementStore
     {
         public ClaimValidationIssueDto Issue { get; } = issue;
         public Guid? ActorId { get; private set; }
         public DateTimeOffset? AcknowledgedAt { get; private set; }
+        public Guid? RecheckActorId { get; private set; }
+        public DateTimeOffset? RecheckedAt { get; private set; }
 
         public Task<ClaimValidationIssueDto?> GetValidationIssueAsync(
             Guid claimId, Guid issueId, CancellationToken cancellationToken) => Task.FromResult<ClaimValidationIssueDto?>(Issue);
@@ -68,6 +84,14 @@ public sealed class AcknowledgeValidationWarningHandlerTests
             ActorId = userId;
             AcknowledgedAt = acknowledgedAt;
             return Task.FromResult(Issue with { AcknowledgedBy = userId, AcknowledgedAt = acknowledgedAt });
+        }
+
+        public Task<RecheckValidationIssueResult> RecheckIssueAsync(
+            Guid claimId, Guid issueId, Guid userId, DateTimeOffset checkedAt, CancellationToken cancellationToken)
+        {
+            RecheckActorId = userId;
+            RecheckedAt = checkedAt;
+            return Task.FromResult(new RecheckValidationIssueResult(issueId, Deleted: false));
         }
     }
 

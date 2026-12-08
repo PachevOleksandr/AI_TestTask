@@ -21,6 +21,7 @@ Target REST/JSON API based on the assessment and architect review. The API proje
 | `GET /api/claims/{id}` | Claim detail with parties, risk objects, reserve summary, documents, and recent audit | `GetClaimDetailQuery` |
 | `GET /api/claims/{id}/audit` | Paginated reverse-chronological audit events | `GetClaimAuditQuery` |
 | `PUT /api/claims/{id}/validation-issues/{issueId}/acknowledgement` | Acknowledge a warning, retaining the issue and recording actor/time | `AcknowledgeValidationWarningCommand` |
+| `POST /api/claims/{id}/validation-issues/{issueId}/recheck` | Re-evaluate the issue against current claim/reference data; returns `{ issueId, deleted }`, keeping it if the condition still applies or soft-deleting and auditing it otherwise | `RecheckValidationIssueCommand` |
 | `GET /api/claims/{id}/status-transitions` | List valid next statuses for the claim and authenticated role | `GetValidClaimStatusTransitionsQuery` |
 | `PUT /api/claims/{id}/status` | Validate and apply allowed status transition | `TransitionClaimStatusCommand` |
 | Claim party endpoints under `/api/claims/{id}/parties` | Add or soft-remove party; removal of final claimant is rejected | `AddClaimPartyCommand`, `RemoveClaimPartyCommand` |

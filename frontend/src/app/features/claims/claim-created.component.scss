@@ -28,6 +28,7 @@ dd { margin: 5px 0 0; overflow-wrap: anywhere; color: #293d45; font-size: .9rem;
 .issue-card, .recent-audit { grid-column: 1 / -1; }
 .issue-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .issue-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px; border-radius: 8px; background: #f7f9f8; }
+.issue-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .issue-list p { margin: 5px 0; color: #53636b; }
 .issue-list small { color: #718078; }
 .issue-severity { margin-right: 8px; padding: 3px 7px; border-radius: 4px; background: #fff1d2; color: #815e19; font-size: .7rem; font-weight: 700; }

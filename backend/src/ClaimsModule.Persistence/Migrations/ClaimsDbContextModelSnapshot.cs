@@ -876,18 +876,12 @@ namespace ClaimsModule.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<bool>("IsResolved")
-                        .HasColumnType("bit");
-
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("OrganisationId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset?>("ResolvedAt")
-                        .HasColumnType("datetimeoffset(7)");
 
                     b.Property<string>("Severity")
                         .IsRequired()
@@ -907,7 +901,7 @@ namespace ClaimsModule.Persistence.Migrations
 
                     b.HasIndex("ClaimId");
 
-                    b.HasIndex("OrganisationId", "ClaimId", "IsResolved");
+                    b.HasIndex("OrganisationId", "ClaimId");
 
                     b.ToTable("ClaimValidationIssues", (string)null);
                 });

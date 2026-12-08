@@ -16,6 +16,8 @@ public interface IValidationAcknowledgementStore
         Guid claimId, Guid issueId, CancellationToken cancellationToken);
     Task<ClaimValidationIssueDto> AcknowledgeWarningAsync(
         Guid claimId, Guid issueId, Guid userId, DateTimeOffset acknowledgedAt, CancellationToken cancellationToken);
+    Task<RecheckValidationIssueResult> RecheckIssueAsync(
+        Guid claimId, Guid issueId, Guid userId, DateTimeOffset checkedAt, CancellationToken cancellationToken);
 }
 
 public interface IClaimPartyStore

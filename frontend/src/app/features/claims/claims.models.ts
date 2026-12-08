@@ -114,9 +114,10 @@ export interface ClaimDetail extends Omit<ClaimDetailSummary, 'policy' | 'lossEv
 export interface ClaimParty extends CreateClaimParty { id: string }
 export interface ClaimRiskObject extends CreateClaimRiskObject { id: string }
 export interface ClaimValidationIssue {
-  id: string; code: string; severity: 'Critical' | 'Warning'; message: string; isResolved: boolean;
+  id: string; code: string; severity: 'Critical' | 'Warning'; message: string;
   acknowledgedBy: string | null; acknowledgedAt: string | null;
 }
+export interface RecheckValidationIssueResult { issueId: string; deleted: boolean }
 export interface ClaimAuditEvent {
   id: string; eventType: string; description: string; createdAt: string; triggeredBy: string | null;
   relatedEntityId: string | null; oldValues: string | null; newValues: string | null; correlationId: string | null;

@@ -18,6 +18,7 @@ import {
   ClaimReserveList,
   ReserveHistoryItem,
   ReserveActionResult,
+  RecheckValidationIssueResult,
   ClaimAuditEvent,
   ClaimDocument,
   ClaimDocumentDownload,
@@ -69,6 +70,12 @@ export class ClaimsApiService {
   acknowledgeWarning(claimId: string, issueId: string) {
     return this.api.put<unknown, Record<string, never>>(
       `claims/${encodeURIComponent(claimId)}/validation-issues/${encodeURIComponent(issueId)}/acknowledgement`, {},
+    );
+  }
+
+  recheckValidationIssue(claimId: string, issueId: string) {
+    return this.api.post<RecheckValidationIssueResult, Record<string, never>>(
+      `claims/${encodeURIComponent(claimId)}/validation-issues/${encodeURIComponent(issueId)}/recheck`, {},
     );
   }
 
