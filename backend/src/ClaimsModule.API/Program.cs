@@ -13,11 +13,6 @@ using Hangfire;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddBackendLocalSettings();
-var configuredUrls = builder.Configuration["Api:Urls"];
-if (!string.IsNullOrWhiteSpace(configuredUrls))
-{
-    builder.WebHost.UseUrls(configuredUrls);
-}
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(options =>

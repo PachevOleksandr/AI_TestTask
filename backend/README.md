@@ -11,7 +11,7 @@ Run backend commands from `backend/`. If your shell starts at the repository roo
 
 ## Configure SQL Server
 
-Do not commit connection strings or credentials. Copy `local.settings.json.example` to `local.settings.json` in this directory, then fill in its settings. The real file is gitignored and is loaded by both API startup and EF migration tooling. It contains the API listen URL, SQL connection, authentication signing key, AutoMapper license key, and document storage configuration. Environment variables override values from the local settings file.
+Do not commit connection strings or credentials. Copy `local.settings.json.example` to `local.settings.json` in this directory, then fill in its settings. The real file is gitignored and is loaded by both API startup and EF migration tooling. It contains the SQL connection, authentication signing key, AutoMapper license key, and document storage configuration. Environment variables override values from the local settings file.
 
 For a development API run without the local settings file, set the secret with:
 
@@ -47,7 +47,7 @@ The API requires a signed Bearer token for application endpoints. In Development
 Example test flow after starting the API:
 
 ```powershell
-$apiUrl = (Get-Content -Raw local.settings.json | ConvertFrom-Json).Api.Urls.TrimEnd('/')
+$apiUrl = 'http://localhost:5214'
 $tokenResponse = Invoke-RestMethod -Method Post -Uri "$apiUrl/api/testing/mock-token" `
   -ContentType "application/json" -Body '{"role":"handler"}'
 $headers = @{ Authorization = "Bearer $($tokenResponse.accessToken)" }
@@ -55,11 +55,11 @@ Invoke-RestMethod -Uri "$apiUrl/api/testing/identity" -Headers $headers
 Invoke-RestMethod -Uri "$apiUrl/api/testing/roles/manager" -Headers $headers
 ```
 
-Read `Api:Urls` from the local settings file when making requests; it controls the API listener. The identity probe should return the signed-in test user, role, and organisation. The handler's manager probe should return HTTP 403. Use `supervisor` or `manager` in the token request to check higher role policies. For the REST Client `.http` file, set process environment variable `API_HOST` to the same configured URL.
+The API listener address comes from the selected launch profile in `src/ClaimsModule.API/Properties/launchSettings.json`. The identity probe should return the signed-in test user, role, and organisation. The handler's manager probe should return HTTP 403. Use `supervisor` or `manager` in the token request to check higher role policies. For the REST Client `.http` file, set process environment variable `API_HOST` to the launch profile URL.
 
 ## Frontend development
 
-Copy `frontend/local.settings.json.example` to `frontend/local.settings.json` and set `Api:Endpoint` to the backend origin configured in `backend/local.settings.json`. Then run `npm start` from `frontend/`; its development proxy forwards `/api` and `/health` to that endpoint. The frontend settings file is gitignored and must contain no secrets because it is used only for the local development proxy.
+Copy `frontend/local.settings.json.example` to `frontend/local.settings.json` and set `Api:Endpoint` to the backend origin in the selected backend launch profile. Then run `npm start` from `frontend/`; its development proxy forwards `/api` and `/health` to that endpoint. The frontend settings file is gitignored and must contain no secrets because it is used only for the local development proxy.
 
 ## Tests
 

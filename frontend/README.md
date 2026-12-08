@@ -6,11 +6,11 @@ Angular 22 and Angular Material application for the Claims Management System. Th
 
 - Node.js `22.22.3` or a newer supported Angular runtime (`.nvmrc` pins `22.22.3`). Angular 22's official compatibility table does not include Node 21.
 - npm 10 or later.
-- The backend running in Development at the endpoint in `backend/local.settings.json`.
+- The backend running in Development at the endpoint in `backend/src/ClaimsModule.API/Properties/launchSettings.json`.
 
 ## Run
 
-Copy `local.settings.json.example` to `local.settings.json` and set `Api.Endpoint` to the backend origin in `backend/local.settings.json` (`Api.Urls`). This is an address, not a secret. Do not put credentials in frontend configuration because browser-facing assets and development tooling are not secret stores.
+Copy `local.settings.json.example` to `local.settings.json` and set `Api.Endpoint` to the backend origin in the selected backend launch profile. This is an address, not a secret. Do not put credentials in frontend configuration because browser-facing assets and development tooling are not secret stores.
 
 ```powershell
 npm ci

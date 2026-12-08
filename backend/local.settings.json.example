@@ -1,7 +1,4 @@
 {
-  "Api": {
-    "Urls": ""
-  },
   "ConnectionStrings": {
     "ClaimsDatabase": ""
   },
