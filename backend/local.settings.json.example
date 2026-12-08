@@ -1,0 +1,25 @@
+{
+  "Api": {
+    "Urls": ""
+  },
+  "ConnectionStrings": {
+    "ClaimsDatabase": ""
+  },
+  "Authentication": {
+    "SigningKey": ""
+  },
+  "AutoMapper": {
+    "LicenseKey": ""
+  },
+  "Documents": {
+    "Provider": "",
+    "Azure": {
+      "Container": "",
+      "ConnectionString": "",
+      "ServiceUri": ""
+    },
+    "Local": {
+      "RootPath": ""
+    }
+  }
+}

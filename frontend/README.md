@@ -6,18 +6,20 @@ Angular 22 and Angular Material application for the Claims Management System. Th
 
 - Node.js `22.22.3` or a newer supported Angular runtime (`.nvmrc` pins `22.22.3`). Angular 22's official compatibility table does not include Node 21.
 - npm 10 or later.
-- The backend running in Development at `http://localhost:5214` for mock token issuance and API calls.
+- The backend running in Development at the endpoint in `backend/local.settings.json`.
 
 ## Run
+
+Copy `local.settings.json.example` to `local.settings.json` and set `Api.Endpoint` to the backend origin in `backend/local.settings.json` (`Api.Urls`). This is an address, not a secret. Do not put credentials in frontend configuration because browser-facing assets and development tooling are not secret stores.
 
 ```powershell
 npm ci
 npm start
 ```
 
-The Angular dev server listens on `http://localhost:4200` and proxies `/api` and `/health` to the backend. Select a test role and sign in; the backend's Development-only `/api/testing/mock-token` route issues a 15-minute JWT. The token is kept in `sessionStorage` and attached only to same-origin `/api` calls. Sign out clears the tab's session.
+The Angular dev server listens on `http://localhost:4200`; `npm start` generates a local proxy forwarding `/api` and `/health` to the configured backend. Restart the dev server after changing the endpoint. Select a test role and sign in; the backend's Development-only `/api/testing/mock-token` route issues a 15-minute JWT. The token is kept in `sessionStorage` and attached only to same-origin `/api` calls. Sign out clears the tab's session.
 
-For deployment, set `apiBaseUrl` in the relevant environment file to the API's same-origin or absolute base URL. Do not put credentials in environment source files.
+For deployment, configure the hosting reverse proxy to route `/api` and `/health` to the backend. The Angular production bundle uses same-origin paths and does not include local settings.
 
 ## Verify
 

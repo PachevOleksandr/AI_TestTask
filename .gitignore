@@ -371,3 +371,5 @@ Desktop.ini
 # Private
 csfloat_settings.json
 backend/local.settings.json
+frontend/local.settings.json
+frontend/proxy.generated.conf.json

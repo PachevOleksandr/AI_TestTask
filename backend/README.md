@@ -11,7 +11,7 @@ Run backend commands from `backend/`. If your shell starts at the repository roo
 
 ## Configure SQL Server
 
-Do not commit connection strings or credentials. Local API startup and EF migration commands load `backend/local.settings.json` when it is present; that file is gitignored. Alternatively, configure `ConnectionStrings:ClaimsDatabase` through .NET user secrets or the `ConnectionStrings__ClaimsDatabase` environment variable. Environment variables override the local settings file.
+Do not commit connection strings or credentials. Copy `local.settings.json.example` to `local.settings.json` in this directory, then fill in its settings. The real file is gitignored and is loaded by both API startup and EF migration tooling. It contains the API listen URL, SQL connection, authentication signing key, AutoMapper license key, and document storage configuration. Environment variables override values from the local settings file.
 
 For a development API run without the local settings file, set the secret with:
 
@@ -19,7 +19,7 @@ For a development API run without the local settings file, set the secret with:
 dotnet user-secrets set "ConnectionStrings:ClaimsDatabase" "<your SQL Server connection string>" --project src/ClaimsModule.API
 ```
 
-Set an AutoMapper key separately as `AutoMapper:LicenseKey` through user secrets or `AutoMapper__LicenseKey` in the environment. AutoMapper 15.1.4 is used because earlier versions are affected by published high-severity recursion/denial-of-service advisories; a valid license key is required by AutoMapper 15. Do not commit the key.
+The example lists all supported backend settings. AutoMapper 15.1.4 requires a valid license key. Outside Development, configure `Authentication:SigningKey` with at least 32 bytes of cryptographically random material. Never commit either value.
 
 ## Restore, migrate, and run
 
@@ -47,14 +47,19 @@ The API requires a signed Bearer token for application endpoints. In Development
 Example test flow after starting the API:
 
 ```powershell
-$tokenResponse = Invoke-RestMethod -Method Post -Uri http://localhost:5214/api/testing/mock-token `
+$apiUrl = (Get-Content -Raw local.settings.json | ConvertFrom-Json).Api.Urls.TrimEnd('/')
+$tokenResponse = Invoke-RestMethod -Method Post -Uri "$apiUrl/api/testing/mock-token" `
   -ContentType "application/json" -Body '{"role":"handler"}'
 $headers = @{ Authorization = "Bearer $($tokenResponse.accessToken)" }
-Invoke-RestMethod -Uri http://localhost:5000/api/testing/identity -Headers $headers
-Invoke-RestMethod -Uri http://localhost:5000/api/testing/roles/manager -Headers $headers
+Invoke-RestMethod -Uri "$apiUrl/api/testing/identity" -Headers $headers
+Invoke-RestMethod -Uri "$apiUrl/api/testing/roles/manager" -Headers $headers
 ```
 
-The identity probe should return the signed-in test user, role, and organisation. The handler's manager probe should return HTTP 403. Use `supervisor` or `manager` in the token request to check higher role policies. The sample uses the repository's HTTP launch profile on port `5214`.
+Read `Api:Urls` from the local settings file when making requests; it controls the API listener. The identity probe should return the signed-in test user, role, and organisation. The handler's manager probe should return HTTP 403. Use `supervisor` or `manager` in the token request to check higher role policies. For the REST Client `.http` file, set process environment variable `API_HOST` to the same configured URL.
+
+## Frontend development
+
+Copy `frontend/local.settings.json.example` to `frontend/local.settings.json` and set `Api:Endpoint` to the backend origin configured in `backend/local.settings.json`. Then run `npm start` from `frontend/`; its development proxy forwards `/api` and `/health` to that endpoint. The frontend settings file is gitignored and must contain no secrets because it is used only for the local development proxy.
 
 ## Tests
 

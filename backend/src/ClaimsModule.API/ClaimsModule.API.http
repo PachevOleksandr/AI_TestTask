@@ -1,6 +1,6 @@
-@ClaimsModule.API_HostAddress = http://localhost:5214
+@ClaimsModule.API_HostAddress = {{$processEnv API_HOST}}
 
-GET {{ClaimsModule.API_HostAddress}}/weatherforecast/
+GET {{ClaimsModule.API_HostAddress}}/health/live
 Accept: application/json
 
 ###
